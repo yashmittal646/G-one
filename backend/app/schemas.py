@@ -1,0 +1,508 @@
+from datetime import date, datetime
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from app.models import AppointmentKind, DocumentKind, RecordKind, Sex, VitalKind
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ---------------------------------------------------------------- auth
+
+
+class SignupIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8)
+    full_name: str
+    # Optional: create the user's own (adult) health profile at signup.
+    dob: date | None = None
+    sex: Sex | None = None
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class ClaimAccountIn(BaseModel):
+    code: str
+    email: EmailStr
+    password: str = Field(min_length=8)
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class MeOut(BaseModel):
+    id: str
+    email: str
+    full_name: str
+    own_profile_id: str | None
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+
+class DeleteAccountIn(BaseModel):
+    password: str
+
+
+# ---------------------------------------------------------------- profiles
+
+
+class ProfileIn(BaseModel):
+    display_name: str
+    dob: date
+    sex: Sex
+    blood_group: str | None = None
+
+
+class EmergencyContact(BaseModel):
+    name: str
+    phone: str
+    relation: str | None = None
+
+
+class ProfileUpdate(BaseModel):
+    display_name: str | None = None
+    blood_group: str | None = Field(default=None, pattern="^(A|B|AB|O)[+-]$")
+    emergency_contacts: list[EmergencyContact] | None = None
+
+
+class PrivacyIn(BaseModel):
+    share_cycle_with_guardians: bool | None = None
+    share_mood_with_guardians: bool | None = None
+
+
+class PrivacyOut(ORM):
+    share_cycle_with_guardians: bool
+    share_mood_with_guardians: bool
+
+
+class ProfileOut(ORM):
+    id: str
+    display_name: str
+    dob: date
+    sex: Sex
+    blood_group: str | None
+    age: int
+    role: str  # caller's role on this profile
+    window: str  # "child" | "adult" - which UI to render
+    has_own_login: bool
+
+
+class GuardianInviteIn(BaseModel):
+    email: EmailStr
+    relation: str = "parent"
+
+
+class GuardianOut(BaseModel):
+    user_id: str
+    full_name: str
+    email: str
+    relation: str
+
+
+class ShareIn(BaseModel):
+    email: EmailStr
+    scopes: list[str] = ["records:read"]
+
+
+class ClaimCodeOut(BaseModel):
+    code: str
+    expires_at: datetime
+
+
+# ---------------------------------------------------------------- records
+
+
+class RecordIn(BaseModel):
+    kind: RecordKind
+    title: str
+    started_on: date | None = None
+    ended_on: date | None = None
+    severity: str | None = None
+    notes: str | None = None
+
+
+class RecordOut(ORM, RecordIn):
+    id: str
+    created_at: datetime
+
+
+class DocumentOut(ORM):
+    id: str
+    kind: DocumentKind
+    title: str
+    filename: str
+    content_type: str
+    document_date: date | None
+    extraction_status: str
+    created_at: datetime
+
+
+class Medication(BaseModel):
+    name: str
+    dose: str | None = None
+    frequency: str | None = None
+    days: int | None = None
+
+
+class PrescriptionIn(BaseModel):
+    document_id: str | None = None
+    doctor_name: str | None = None
+    prescribed_on: date
+    diagnosis: str | None = None
+    medications: list[Medication] = []
+    notes: str | None = None
+
+
+class PrescriptionOut(ORM, PrescriptionIn):
+    id: str
+    warnings: list[str] = []  # e.g. allergy matches, set on create
+
+
+class LabIn(BaseModel):
+    test_name: str
+    value: float
+    unit: str | None = None
+    ref_low: float | None = None
+    ref_high: float | None = None
+    taken_on: date
+
+
+class LabOut(ORM, LabIn):
+    id: str
+    document_id: str | None
+    confirmed: bool
+    flag: str | None = None  # "low" | "high" | None
+
+
+class LabConfirmIn(BaseModel):
+    ids: list[str]
+
+
+class LabSeriesPoint(BaseModel):
+    taken_on: date
+    value: float
+    flag: str | None
+
+
+class LabSeries(BaseModel):
+    test_name: str
+    unit: str | None
+    ref_low: float | None
+    ref_high: float | None
+    points: list[LabSeriesPoint]
+
+
+# ---------------------------------------------------------------- growth & puberty
+
+
+class GrowthIn(BaseModel):
+    measured_on: date
+    height_cm: float | None = None
+    weight_kg: float | None = None
+    head_circumference_cm: float | None = None
+
+
+class GrowthOut(ORM, GrowthIn):
+    id: str
+    bmi: float | None = None
+
+
+class PubertyIn(BaseModel):
+    milestone: str = Field(pattern="^(onset|first_period|voice_change|growth_spurt|other)$")
+    occurred_on: date
+    notes: str | None = None
+
+
+class PubertyOut(ORM, PubertyIn):
+    id: str
+
+
+# ---------------------------------------------------------------- appointments & vaccines
+
+
+class AppointmentIn(BaseModel):
+    kind: AppointmentKind
+    title: str
+    due_on: date
+    recurrence_months: int | None = None
+    provider_id: str | None = None
+    notes: str | None = None
+
+
+class AppointmentUpdate(BaseModel):
+    status: str | None = Field(default=None, pattern="^(upcoming|done|skipped)$")
+    due_on: date | None = None
+    provider_id: str | None = None
+    notes: str | None = None
+
+
+class AppointmentOut(ORM, AppointmentIn):
+    id: str
+    status: str
+    rule_key: str | None
+
+
+class VaccinationOut(ORM):
+    id: str
+    vaccine: str
+    dose: str
+    due_on: date
+    given_on: date | None
+    status: str = ""  # given | due | overdue | upcoming
+
+
+class VaccinationGivenIn(BaseModel):
+    given_on: date
+
+
+# ---------------------------------------------------------------- learning
+
+
+class ModuleOut(ORM):
+    id: str
+    slug: str
+    title: str
+    topic: str
+    min_age: int
+    body: str
+    quiz: list[dict]
+    status: str | None = None
+
+
+class ModuleSummaryOut(BaseModel):
+    title: str
+    topic: str
+    status: str
+
+
+class ProgressIn(BaseModel):
+    status: str = Field(pattern="^(started|completed)$")
+    score: int | None = None
+
+
+# ---------------------------------------------------------------- AI
+
+
+class ConversationOut(ORM):
+    id: str
+    profile_id: str
+    persona: str
+    title: str
+    created_at: datetime
+
+
+class ChatMessageOut(ORM):
+    role: str
+    content: str
+    created_at: datetime
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+
+
+# ---------------------------------------------------------------- dashboard
+
+
+class NotificationOut(ORM):
+    id: str
+    profile_id: str
+    kind: str
+    message: str
+    read: bool
+    created_at: datetime
+
+
+# ---------------------------------------------------------------- care team
+
+
+class ProviderIn(BaseModel):
+    name: str
+    specialty: str | None = None
+    clinic: str | None = None
+    phone: str | None = None
+    address: str | None = None
+    notes: str | None = None
+
+
+class ProviderOut(ORM, ProviderIn):
+    id: str
+
+
+# ---------------------------------------------------------------- medications
+
+
+_TIME = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+class MedicationIn(BaseModel):
+    name: str
+    dose: str | None = None
+    times: list[Annotated[str, Field(pattern=_TIME)]] = ["08:00"]
+    start_on: date
+    end_on: date | None = None
+    instructions: str | None = None
+    prescription_id: str | None = None
+
+
+class MedicationOut(ORM, MedicationIn):
+    id: str
+    stopped: bool
+    active: bool = False
+
+
+class FromPrescriptionIn(BaseModel):
+    start_on: date | None = None  # default: the prescription date
+
+
+class DoseIn(BaseModel):
+    scheduled_on: date
+    slot: str = Field(pattern=_TIME)
+    status: str = Field(pattern="^(taken|skipped)$")
+
+
+class DoseOut(BaseModel):
+    medication_id: str
+    name: str
+    dose: str | None
+    instructions: str | None
+    slot: str
+    status: str  # pending | taken | skipped | missed
+
+
+class AdherenceOut(BaseModel):
+    medication_id: str
+    name: str
+    scheduled: int
+    taken: int
+    skipped: int
+    missed: int
+    adherence_pct: float | None
+
+
+# ---------------------------------------------------------------- vitals & symptoms
+
+
+class VitalIn(BaseModel):
+    kind: VitalKind
+    value: float
+    value2: float | None = None  # diastolic for blood pressure
+    measured_at: datetime
+    notes: str | None = None
+
+
+class VitalOut(ORM, VitalIn):
+    id: str
+    flag: str | None = None
+    unit: str = ""
+
+
+class SymptomIn(BaseModel):
+    symptom: str
+    severity: int = Field(ge=1, le=5)
+    started_on: date
+    ended_on: date | None = None
+    notes: str | None = None
+
+
+class SymptomOut(ORM, SymptomIn):
+    id: str
+
+
+# ---------------------------------------------------------------- family history
+
+
+class FamilyHistoryIn(BaseModel):
+    relation: str
+    condition: str
+    age_at_diagnosis: int | None = Field(default=None, ge=0, le=120)
+    notes: str | None = None
+
+
+class FamilyHistoryOut(ORM, FamilyHistoryIn):
+    id: str
+
+
+# ---------------------------------------------------------------- cycle & mood
+
+
+class CycleIn(BaseModel):
+    start_on: date
+    end_on: date | None = None
+    flow: str | None = Field(default=None, pattern="^(light|medium|heavy)$")
+    symptoms: list[str] = []
+    notes: str | None = None
+
+
+class CycleOut(ORM, CycleIn):
+    id: str
+
+
+class CycleInsights(BaseModel):
+    entries: list[CycleOut]
+    average_cycle_days: float | None
+    average_period_days: float | None
+    next_period_on: date | None
+    irregular: bool
+    notes: list[str]
+
+
+class MoodIn(BaseModel):
+    logged_on: date
+    mood: int = Field(ge=1, le=5)
+    sleep_hours: float | None = Field(default=None, ge=0, le=24)
+    tags: list[str] = []
+    note: str | None = None
+
+
+class MoodOut(ORM, MoodIn):
+    id: str
+
+
+class MoodSummary(BaseModel):
+    entries: list[MoodOut]
+    average_mood_14d: float | None
+    low_streak_days: int
+    suggestion: str | None
+
+
+# ---------------------------------------------------------------- emergency card
+
+
+class EmergencyCard(BaseModel):
+    name: str
+    age: int
+    sex: str
+    blood_group: str | None
+    allergies: list[str]
+    conditions: list[str]
+    current_medications: list[str]
+    emergency_contacts: list[EmergencyContact]
+    doctors: list[str]
+
+
+class EmergencyLinkOut(BaseModel):
+    token: str
+    path: str  # put this in a QR code with your site's domain in front
+
+
+# ---------------------------------------------------------------- timeline
+
+
+class TimelineItem(BaseModel):
+    on: date
+    kind: str
+    title: str
+    detail: str | None = None
+    ref_id: str

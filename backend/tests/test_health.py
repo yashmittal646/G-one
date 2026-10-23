@@ -1,0 +1,92 @@
+from datetime import date
+
+from app.models import Notification
+from app.services.jobs import run_daily
+from tests.conftest import add_child, h, signup, years_ago
+
+
+def test_report_upload_extract_confirm_and_graph(client, fake_ai):
+    parent = signup(client)
+    kid = add_child(client, parent, 6)
+
+    r = client.post(
+        f"/profiles/{kid}/documents",
+        headers=h(parent),
+        data={"kind": "report", "title": "CBC Jan"},
+        files={"file": ("cbc.png", b"\x89PNG fake", "image/png")},
+    )
+    assert r.status_code == 201, r.text
+    doc_id = r.json()["id"]
+
+    extracted = client.post(f"/profiles/{kid}/documents/{doc_id}/extract", headers=h(parent)).json()
+    lab = extracted["results"][0]
+    assert lab["confirmed"] is False and lab["flag"] == "low"
+
+    # Unconfirmed values don't show in graphs yet.
+    assert client.get(f"/profiles/{kid}/labs/series", params={"test": "Hemoglobin"}, headers=h(parent)).status_code == 404
+    client.post(f"/profiles/{kid}/labs/confirm", headers=h(parent), json={"ids": [lab["id"]]})
+    client.post(
+        f"/profiles/{kid}/labs",
+        headers=h(parent),
+        json={"test_name": "Hemoglobin", "value": 12.4, "unit": "g/dL", "ref_low": 11.5, "ref_high": 15.5, "taken_on": "2026-06-01"},
+    )
+
+    series = client.get(f"/profiles/{kid}/labs/series", params={"test": "Hemoglobin"}, headers=h(parent)).json()
+    assert [p["value"] for p in series["points"]] == [10.1, 12.4]
+    assert [p["flag"] for p in series["points"]] == ["low", None]
+
+    file = client.get(f"/profiles/{kid}/documents/{doc_id}/file", headers=h(parent))
+    assert file.content == b"\x89PNG fake"
+
+
+def test_upload_rejects_unknown_types(client):
+    parent = signup(client)
+    kid = add_child(client, parent, 6)
+    r = client.post(
+        f"/profiles/{kid}/documents",
+        headers=h(parent),
+        data={"kind": "report", "title": "x"},
+        files={"file": ("x.exe", b"MZ", "application/octet-stream")},
+    )
+    assert r.status_code == 415
+
+
+def test_puberty_onset_unlocks_modules_and_guardian_sees_summary_only(client):
+    parent = signup(client)
+    kid = add_child(client, parent, 11, sex="female")
+    child = {"Authorization": "Bearer " + client.post(f"/profiles/{kid}/child-session", headers=h(parent)).json()["access_token"]}
+
+    slugs = {m["slug"] for m in client.get(f"/profiles/{kid}/modules", headers=child).json()}
+    assert "puberty-intro" in slugs and "first-period-kit" not in slugs and "my-body" not in slugs
+
+    client.post(f"/profiles/{kid}/puberty", headers=h(parent), json={"milestone": "onset", "occurred_on": "2026-05-01"})
+    modules = client.get(f"/profiles/{kid}/modules", headers=child).json()
+    assert "first-period-kit" in {m["slug"] for m in modules}
+
+    client.post(f"/profiles/{kid}/modules/{modules[0]['id']}/progress", headers=child, json={"status": "completed"})
+    summary = client.get(f"/profiles/{kid}/modules", headers=h(parent)).json()
+    assert "body" not in summary[0] and summary[0]["status"] == "completed"
+
+
+def test_recurring_appointment_reschedules_when_done(client):
+    adult = signup(client, dob=years_ago(35), sex="male")
+    me = client.get("/profiles", headers=h(adult)).json()[0]
+    appts = client.get(f"/profiles/{me['id']}/appointments", headers=h(adult)).json()
+    physical = next(a for a in appts if a["rule_key"] == "adult_physical")
+    assert not any(a["rule_key"] == "pap" for a in appts)  # sex-specific rule skipped
+
+    client.patch(f"/profiles/{me['id']}/appointments/{physical['id']}", headers=h(adult), json={"status": "done"})
+    upcoming = client.get(f"/profiles/{me['id']}/appointments", params={"state": "upcoming"}, headers=h(adult)).json()
+    nxt = next(a for a in upcoming if a["rule_key"] == "adult_physical")
+    assert date.fromisoformat(nxt["due_on"]) > date.fromisoformat(physical["due_on"])
+
+
+def test_daily_job_notifies_guardians(client, db):
+    parent = signup(client)
+    kid = add_child(client, parent, 0)
+    run_daily()
+    run_daily()  # idempotent
+    notes = client.get("/notifications", headers=h(parent)).json()
+    assert any(n["kind"] == "vaccine" for n in notes)
+    assert len(notes) == len({n["message"] for n in notes})
+    assert db.query(Notification).filter_by(profile_id=kid).count() >= 1
