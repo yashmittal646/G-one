@@ -32,6 +32,9 @@ const TABS = [
 
 export const usePerson = () => useOutletContext<Profile>();
 
+/** Guardians and adults managing themselves can edit; shared (grantee) access is treated as read-only in the UI. */
+export const canEdit = (p: Profile) => p.role === "guardian" || (p.role === "self" && p.window === "adult");
+
 export function PersonLayout() {
   const { id = "" } = useParams();
   const profile = useProfile(id);
@@ -109,7 +112,7 @@ function Section({ title, icon, link, children }: { title: string; icon: ReactNo
   );
 }
 
-function TodaysDoses({ id, canWrite }: { id: string; canWrite: boolean }) {
+export function TodaysDoses({ id, canWrite }: { id: string; canWrite: boolean }) {
   const today = isoToday();
   const doses = useDoses(id, today);
   const log = useLogDose(id);
@@ -273,8 +276,7 @@ function LatestResults({ id }: { id: string }) {
 
 export function PersonOverview() {
   const p = usePerson();
-  // Guardians and adults managing their own profile can write; grantees may be read-only.
-  const canWrite = p.role === "guardian" || (p.role === "self" && p.window === "adult");
+  const canWrite = canEdit(p);
   const base = `/app/p/${p.id}`;
   return (
     <div className="grid gap-5 lg:grid-cols-2">

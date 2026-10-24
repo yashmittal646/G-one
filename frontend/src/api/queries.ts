@@ -93,6 +93,226 @@ export function useMarkVaccineGiven(id: string) {
   });
 }
 
+// ---------------------------------------------------------------- Phase 2: records, reports, labs, medicines
+
+export type RecordKind = Schemas["RecordKind"];
+export type LabResult = Schemas["LabOut"];
+export type Medication = Schemas["MedicationOut"];
+export type Prescription = Schemas["PrescriptionOut"];
+export type DocumentOut = Schemas["DocumentOut"];
+export type PrescriptionDraft = {
+  doctor_name: string | null;
+  prescribed_on: string | null;
+  diagnosis: string | null;
+  document_id: string;
+  medications: { name: string; dose: string | null; frequency: string | null; days: number | null }[];
+};
+export type ExtractResult = { kind: "report"; results: LabResult[] } | { kind: "prescription"; draft: PrescriptionDraft };
+
+const pid = (id: string) => ({ path: { profile_id: id } });
+
+export const useRecords = (id: string) =>
+  useQuery({ queryKey: [...keys.person(id), "records"], queryFn: () => call(api.GET("/profiles/{profile_id}/records", { params: pid(id) })) });
+
+export function useSaveRecord(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: ({ recordId, body }: { recordId?: string; body: Schemas["RecordIn"] }) =>
+      recordId
+        ? call(api.PUT("/profiles/{profile_id}/records/{record_id}", { params: { path: { profile_id: id, record_id: recordId } }, body }))
+        : call(api.POST("/profiles/{profile_id}/records", { params: pid(id), body })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export function useDeleteRecord(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: (recordId: string) => call(api.DELETE("/profiles/{profile_id}/records/{record_id}", { params: { path: { profile_id: id, record_id: recordId } } })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export const useDocuments = (id: string) =>
+  useQuery({ queryKey: [...keys.person(id), "documents"], queryFn: () => call(api.GET("/profiles/{profile_id}/documents", { params: pid(id) })) });
+
+export function useUploadDocument(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: (v: { file: File; kind: Schemas["DocumentKind"]; title: string; document_date?: string }) =>
+      call(
+        api.POST("/profiles/{profile_id}/documents", {
+          params: pid(id),
+          // Multipart: the generated type says string for the file, so build FormData ourselves.
+          body: v as unknown as Schemas["Body_upload_document_profiles__profile_id__documents_post"],
+          bodySerializer: () => {
+            const fd = new FormData();
+            fd.append("file", v.file);
+            fd.append("kind", v.kind);
+            fd.append("title", v.title);
+            if (v.document_date) fd.append("document_date", v.document_date);
+            return fd;
+          },
+        }),
+      ),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export function useDeleteDocument(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: (documentId: string) => call(api.DELETE("/profiles/{profile_id}/documents/{document_id}", { params: { path: { profile_id: id, document_id: documentId } } })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export function useExtractDocument(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: (documentId: string) =>
+      call(api.POST("/profiles/{profile_id}/documents/{document_id}/extract", { params: { path: { profile_id: id, document_id: documentId } } })) as Promise<ExtractResult>,
+    onSuccess: () => refresh(id),
+  });
+}
+
+/** Uploaded files need the auth header, so fetch them as a blob for previews/downloads. */
+export function useDocumentBlob(id: string, documentId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.person(id), "doc-blob", documentId],
+    enabled,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const r = await api.GET("/profiles/{profile_id}/documents/{document_id}/file", {
+        params: { path: { profile_id: id, document_id: documentId } },
+        parseAs: "blob",
+      });
+      if (!r.response.ok || !r.data) throw new Error("Couldn't load the file");
+      return URL.createObjectURL(r.data as Blob);
+    },
+  });
+}
+
+export const useUnconfirmedLabs = (id: string) =>
+  useQuery({
+    queryKey: [...keys.labs(id), "unconfirmed"],
+    queryFn: () => call(api.GET("/profiles/{profile_id}/labs", { params: { ...pid(id), query: { unconfirmed: true } } })),
+  });
+
+export const useLabTests = (id: string) =>
+  useQuery({ queryKey: [...keys.labs(id), "tests"], queryFn: () => call(api.GET("/profiles/{profile_id}/labs/tests", { params: pid(id) })) });
+
+export const useLabSeries = (id: string, test: string | null) =>
+  useQuery({
+    queryKey: [...keys.labs(id), "series", test],
+    enabled: !!test,
+    queryFn: () => call(api.GET("/profiles/{profile_id}/labs/series", { params: { ...pid(id), query: { test: test! } } })),
+  });
+
+export function useSaveLab(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: ({ labId, body }: { labId?: string; body: Schemas["LabIn"] }) =>
+      labId
+        ? call(api.PUT("/profiles/{profile_id}/labs/{lab_id}", { params: { path: { profile_id: id, lab_id: labId } }, body }))
+        : call(api.POST("/profiles/{profile_id}/labs", { params: pid(id), body })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export function useDeleteLab(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: (labId: string) => call(api.DELETE("/profiles/{profile_id}/labs/{lab_id}", { params: { path: { profile_id: id, lab_id: labId } } })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export function useConfirmLabs(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: (ids: string[]) => call(api.POST("/profiles/{profile_id}/labs/confirm", { params: pid(id), body: { ids } })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export const usePrescriptions = (id: string) =>
+  useQuery({ queryKey: [...keys.person(id), "prescriptions"], queryFn: () => call(api.GET("/profiles/{profile_id}/prescriptions", { params: pid(id) })) });
+
+export function useAddPrescription(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: async ({ body, schedule }: { body: Schemas["PrescriptionIn"]; schedule: boolean }) => {
+      const rx = await call(api.POST("/profiles/{profile_id}/prescriptions", { params: pid(id), body }));
+      if (schedule && body.medications?.length)
+        await call(api.POST("/profiles/{profile_id}/prescriptions/{prescription_id}/medications", { params: { path: { profile_id: id, prescription_id: rx.id } }, body: {} }));
+      return rx;
+    },
+    onSuccess: () => refresh(id),
+  });
+}
+
+export function useScheduleFromPrescription(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: (prescriptionId: string) =>
+      call(api.POST("/profiles/{profile_id}/prescriptions/{prescription_id}/medications", { params: { path: { profile_id: id, prescription_id: prescriptionId } }, body: {} })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export function useDeletePrescription(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: (prescriptionId: string) =>
+      call(api.DELETE("/profiles/{profile_id}/prescriptions/{prescription_id}", { params: { path: { profile_id: id, prescription_id: prescriptionId } } })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export const useMedications = (id: string) =>
+  useQuery({ queryKey: [...keys.person(id), "medications"], queryFn: () => call(api.GET("/profiles/{profile_id}/medications", { params: pid(id) })) });
+
+export const useAdherence = (id: string) =>
+  useQuery({ queryKey: [...keys.person(id), "adherence"], queryFn: () => call(api.GET("/profiles/{profile_id}/medications/adherence", { params: { ...pid(id), query: { days: 30 } } })) });
+
+export function useSaveMedication(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: ({ medicationId, body }: { medicationId?: string; body: Schemas["MedicationIn"] }) =>
+      medicationId
+        ? call(api.PUT("/profiles/{profile_id}/medications/{medication_id}", { params: { path: { profile_id: id, medication_id: medicationId } }, body }))
+        : call(api.POST("/profiles/{profile_id}/medications", { params: pid(id), body })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export function useStopMedication(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: (medicationId: string) =>
+      call(api.POST("/profiles/{profile_id}/medications/{medication_id}/stop", { params: { path: { profile_id: id, medication_id: medicationId } } })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+export function useDeleteMedication(id: string) {
+  const refresh = useRefreshPerson();
+  return useMutation({
+    mutationFn: (medicationId: string) =>
+      call(api.DELETE("/profiles/{profile_id}/medications/{medication_id}", { params: { path: { profile_id: id, medication_id: medicationId } } })),
+    onSuccess: () => refresh(id),
+  });
+}
+
+/** Live allergy check while typing a medicine name. */
+export const useAllergyCheck = (id: string, name: string) =>
+  useQuery({
+    queryKey: [...keys.person(id), "allergy-check", name.trim().toLowerCase()],
+    enabled: name.trim().length >= 3,
+    queryFn: () => call(api.GET("/profiles/{profile_id}/medications/check", { params: { ...pid(id), query: { name } } })) as Promise<{ warnings: string[] }>,
+  });
+
 export function useMarkNotificationRead() {
   const qc = useQueryClient();
   return useMutation({

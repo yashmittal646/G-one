@@ -300,5 +300,5 @@ def lab_series(profile_id: str, test: str, db: DB, actor: CurrentActor):
         unit=latest.unit,
         ref_low=latest.ref_low,
         ref_high=latest.ref_high,
-        points=[LabSeriesPoint(taken_on=lab.taken_on, value=lab.value, flag=_flag(lab)) for lab in labs],
+        points=[LabSeriesPoint(id=lab.id, taken_on=lab.taken_on, value=lab.value, flag=_flag(lab)) for lab in labs],
     )

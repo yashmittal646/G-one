@@ -4,10 +4,14 @@ import { homeFor, useSession } from "./lib/auth";
 import { ClaimPage, LoginPage, SignupPage } from "./pages/auth/AuthPages";
 import { AppLayout, FamilyPage } from "./pages/app/AppLayout";
 import HomePage from "./pages/app/Home";
+import MedicinesPage from "./pages/app/Medicines";
 import { ComingSoon, PersonLayout, PersonOverview } from "./pages/app/Person";
+import RecordsPage from "./pages/app/Records";
+import { Skeleton } from "./components/app/ui";
 
-// The landing page is heavy (WebGL, scroll effects); load it separately from the app.
+// Heavy pages load on demand: the landing page (WebGL, scroll effects) and reports (charts).
 const Landing = lazy(() => import("./pages/Landing"));
+const ReportsPage = lazy(() => import("./pages/app/Reports"));
 
 /** Logged-in visitors skip login/signup and go straight to their space. */
 function GuestOnly({ children }: { children: ReactNode }) {
@@ -51,9 +55,9 @@ export const router = createBrowserRouter([
         element: <PersonLayout />,
         children: [
           { index: true, element: <PersonOverview /> },
-          { path: "records", element: <ComingSoon title="Medical records" phase={2} /> },
-          { path: "reports", element: <ComingSoon title="Reports & labs" phase={2} /> },
-          { path: "medicines", element: <ComingSoon title="Medicines" phase={2} /> },
+          { path: "records", element: <RecordsPage /> },
+          { path: "reports", element: <Suspense fallback={<Skeleton className="h-96" />}><ReportsPage /></Suspense> },
+          { path: "medicines", element: <MedicinesPage /> },
           { path: "health", element: <ComingSoon title="Vitals & growth" phase={3} /> },
           { path: "schedule", element: <ComingSoon title="Check-ups & vaccines" phase={3} /> },
           { path: "timeline", element: <ComingSoon title="Timeline" phase={3} /> },

@@ -249,3 +249,26 @@ def test_account_deletion_rules(client, fake_ai):
     assert client.delete(f"/profiles/{kid}", headers=h(parent)).status_code == 204
     assert client.get(f"/profiles/{kid}", headers=h(parent)).status_code == 404
     assert client.request("DELETE", "/auth/account", headers=h(parent), json={"password": "password123"}).status_code == 204
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        # What gemma actually returned in the e2e run: columns shifted one to the left.
+        ({"name": "Tab Azithromycin 250 mg", "dose": "1-0-0", "frequency": "x 5 days", "days": 5},
+         {"name": "Tab Azithromycin", "dose": "250 mg", "frequency": "1-0-0", "days": 5}),
+        ({"name": "Tab Ferrous sulphate 100 mg", "dose": "0-1-0", "frequency": "x 30 days", "days": None},
+         {"name": "Tab Ferrous sulphate", "dose": "100 mg", "frequency": "0-1-0", "days": 30}),
+        # What it returned in the eval run: already right - must be left alone.
+        ({"name": "Tab Azithromycin", "dose": "250 mg", "frequency": "1-0-0 x 5 days", "days": 5},
+         {"name": "Tab Azithromycin", "dose": "250 mg", "frequency": "1-0-0", "days": 5}),
+        ({"name": "Syp Paracetamol", "dose": "250mg/5ml", "frequency": "5 ml SOS (fever > 100F)", "days": None},
+         {"name": "Syp Paracetamol", "dose": "250mg/5ml", "frequency": "5 ml SOS (fever > 100F)", "days": None}),
+        ({"name": "Cetirizine", "dose": "BD", "frequency": None, "days": None},
+         {"name": "Cetirizine", "dose": None, "frequency": "BD", "days": None}),
+    ],
+)
+def test_normalize_prescription_medication(raw, expected):
+    from app.ai.extraction import normalize_medication
+
+    assert normalize_medication(raw) == expected

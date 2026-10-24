@@ -1932,6 +1932,8 @@ export interface components {
         };
         /** LabSeriesPoint */
         LabSeriesPoint: {
+            /** Id */
+            id: string;
             /**
              * Taken On
              * Format: date

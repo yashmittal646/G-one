@@ -116,6 +116,34 @@ async def extract_labs(media_type: str, data: bytes) -> dict:
     return {"report_date": report_date.isoformat() if report_date else None, "results": results}
 
 
+_FREQ = re.compile(
+    r"^\s*([01½]\s*-\s*[01½]\s*-\s*[01½]|od|bd|bid|tds|tid|qid|hs|sos|prn|once|twice|thrice|daily|at night|as needed)\b",
+    re.I,
+)
+_DAYS = re.compile(r"(?:x|for|×)\s*(\d{1,3})\s*(?:days?|d)\b", re.I)
+_STRENGTH = re.compile(r"\s+(\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)(?:\s*/\s*\d*\s*ml)?)\s*$", re.I)
+
+
+def normalize_medication(m: dict) -> dict:
+    """Small models put prescription parts in the wrong columns ("1-0-0" as dose, "x 5 days" as frequency).
+    Re-sort the pieces by their shape: the dose schedule is built from `frequency`, so it must be right."""
+    name = (m.get("name") or "").strip()
+    dose = (m.get("dose") or "").strip()
+    freq = (m.get("frequency") or "").strip()
+    days = m.get("days")
+
+    if _FREQ.match(dose) and not _FREQ.match(freq):
+        dose, freq = "", f"{dose} {freq}".strip()
+    for field in (freq, dose):
+        if days is None and (d := _DAYS.search(field)):
+            days = int(d[1])
+    freq = _DAYS.sub("", freq).strip(" ,;-")
+    dose = _DAYS.sub("", dose).strip(" ,;-")
+    if not dose and (s := _STRENGTH.search(name)):
+        dose, name = s[1], name[: s.start()].strip()
+    return {"name": name, "dose": dose or None, "frequency": freq or None, "days": days}
+
+
 async def extract_prescription(media_type: str, data: bytes) -> dict:
     raw = await get_provider().json(RX_SYSTEM, "Extract this prescription.", RX_SCHEMA, [Attachment(media_type, data)])
     prescribed = parse_printed_date(raw.get("date"))
@@ -123,5 +151,5 @@ async def extract_prescription(media_type: str, data: bytes) -> dict:
         "doctor_name": raw.get("doctor_name"),
         "prescribed_on": prescribed.isoformat() if prescribed else None,
         "diagnosis": raw.get("diagnosis"),
-        "medications": raw.get("medications", []),
+        "medications": [normalize_medication(m) for m in raw.get("medications", []) if (m.get("name") or "").strip()],
     }

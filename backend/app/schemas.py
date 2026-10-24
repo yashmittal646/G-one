@@ -195,6 +195,7 @@ class LabConfirmIn(BaseModel):
 
 
 class LabSeriesPoint(BaseModel):
+    id: str
     taken_on: date
     value: float
     flag: str | None
