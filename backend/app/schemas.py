@@ -269,6 +269,10 @@ class VaccinationOut(ORM):
     status: str = ""  # given | done_before | due | overdue | upcoming
 
 
+class VaccinationPlanIn(BaseModel):
+    due_on: date
+
+
 class VaccinationGivenIn(BaseModel):
     given_on: date
 

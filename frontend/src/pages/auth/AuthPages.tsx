@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router";
 import { api, ApiError, call } from "../../api/client";
 import { Button, Field, Input, Segmented } from "../../components/app/ui";
 import { useAuthActions } from "../../lib/auth";
+import { tidyName } from "../../lib/theme";
 import { AuthLayout } from "./AuthLayout";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -97,7 +98,8 @@ export function SignupPage() {
     setError(null);
     if (trackSelf && !sex) return setError("Choose your sex for age-right health check-ups, or untick \"track my own health\".");
     try {
-      const body = trackSelf ? { ...rest, dob, sex } : rest;
+      const named = { ...rest, full_name: tidyName(rest.full_name) };
+      const body = trackSelf ? { ...named, dob, sex } : named;
       const { access_token } = await call(api.POST("/auth/signup", { body }));
       signIn(access_token);
       navigate("/app?welcome=1", { replace: true });

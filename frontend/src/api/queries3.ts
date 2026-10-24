@@ -69,6 +69,16 @@ export const useDeleteProvider = (id: string) =>
 export const useSeedVaccines = (id: string) =>
   usePersonMutation(id, () => call(api.POST("/profiles/{profile_id}/vaccinations/seed", { params: pid(id) })));
 
+/** Move a dose's planned date. */
+export const usePlanVaccine = (id: string) =>
+  usePersonMutation(id, ({ vaccinationId, due_on }: { vaccinationId: string; due_on: string }) =>
+    call(api.PATCH("/profiles/{profile_id}/vaccinations/{vaccination_id}", { params: { path: { profile_id: id, vaccination_id: vaccinationId } }, body: { due_on } })),
+  );
+
+/** "These were all given": mark every overdue dose as done before joining. */
+export const useCatchUpVaccines = (id: string) =>
+  usePersonMutation(id, () => call(api.POST("/profiles/{profile_id}/vaccinations/catch-up", { params: pid(id) })));
+
 // ---------------------------------------------------------------- vitals, growth, puberty, symptoms
 
 /** All readings (every kind); the page groups them so each kind's tile can show its latest value. */

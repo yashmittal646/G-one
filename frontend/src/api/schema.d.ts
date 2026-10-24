@@ -736,6 +736,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profiles/{profile_id}/vaccinations/{vaccination_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Plan Vaccination
+         * @description Move a dose's planned date (e.g. to match the paediatrician's appointment).
+         */
+        patch: operations["plan_vaccination_profiles__profile_id__vaccinations__vaccination_id__patch"];
+        trace?: never;
+    };
+    "/profiles/{profile_id}/vaccinations/catch-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Past Doses Done
+         * @description 'These were all given': overdue doses become done-before-joining (date unknown).
+         */
+        post: operations["mark_past_doses_done_profiles__profile_id__vaccinations_catch_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/profiles/{profile_id}/providers": {
         parameters: {
             query?: never;
@@ -2483,6 +2523,14 @@ export interface components {
              * @default
              */
             status: string;
+        };
+        /** VaccinationPlanIn */
+        VaccinationPlanIn: {
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -4240,6 +4288,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VaccinationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_vaccination_profiles__profile_id__vaccinations__vaccination_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                vaccination_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaccinationPlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaccinationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_past_doses_done_profiles__profile_id__vaccinations_catch_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaccinationOut"][];
                 };
             };
             /** @description Validation Error */

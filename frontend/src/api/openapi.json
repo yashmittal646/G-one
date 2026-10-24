@@ -2748,6 +2748,125 @@
     }
    }
   },
+  "/profiles/{profile_id}/vaccinations/{vaccination_id}": {
+   "patch": {
+    "tags": [
+     "tracking"
+    ],
+    "summary": "Plan Vaccination",
+    "description": "Move a dose's planned date (e.g. to match the paediatrician's appointment).",
+    "operationId": "plan_vaccination_profiles__profile_id__vaccinations__vaccination_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Profile Id"
+      }
+     },
+     {
+      "name": "vaccination_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Vaccination Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VaccinationPlanIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VaccinationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/profiles/{profile_id}/vaccinations/catch-up": {
+   "post": {
+    "tags": [
+     "tracking"
+    ],
+    "summary": "Mark Past Doses Done",
+    "description": "'These were all given': overdue doses become done-before-joining (date unknown).",
+    "operationId": "mark_past_doses_done_profiles__profile_id__vaccinations_catch_up_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/VaccinationOut"
+         },
+         "title": "Response Mark Past Doses Done Profiles  Profile Id  Vaccinations Catch Up Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/profiles/{profile_id}/providers": {
    "get": {
     "tags": [
@@ -8642,6 +8761,20 @@
      "done_before_joining"
     ],
     "title": "VaccinationOut"
+   },
+   "VaccinationPlanIn": {
+    "properties": {
+     "due_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Due On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "due_on"
+    ],
+    "title": "VaccinationPlanIn"
    },
    "ValidationError": {
     "properties": {

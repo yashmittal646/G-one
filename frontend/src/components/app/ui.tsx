@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Loader2, X } from "lucide-react";
 import {
   type ButtonHTMLAttributes,
+  type CSSProperties,
   forwardRef,
   type InputHTMLAttributes,
   type ReactNode,
@@ -10,6 +11,7 @@ import {
   useId,
 } from "react";
 import { createPortal } from "react-dom";
+import { ACCENTS, personAccent } from "../../lib/theme";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -116,8 +118,10 @@ export function Segmented<T extends string>({ value, onChange, options, name }: 
 
 // ---------------------------------------------------------------- Surfaces
 
-export function Card({ className, children, as: Tag = "div" }: { className?: string; children: ReactNode; as?: "div" | "section" | "article" }) {
-  return <Tag className={cx("rounded-[24px] glass", className)}>{children}</Tag>;
+/** Surface with a soft gradient border; pass `accent` to tint the border in a theme colour. */
+export function Card({ className, children, as: Tag = "div", accent }: { className?: string; children: ReactNode; as?: "div" | "section" | "article"; accent?: keyof typeof ACCENTS }) {
+  const style = accent ? ({ "--accent-from": ACCENTS[accent].from, "--accent-to": ACCENTS[accent].to } as CSSProperties) : undefined;
+  return <Tag className={cx("accent-card rounded-[24px]", className)} style={style}>{children}</Tag>;
 }
 
 export function Skeleton({ className }: { className?: string }) {
@@ -152,14 +156,13 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
   );
 }
 
-const AVATAR_BG = ["from-teal/40 to-violet/30", "from-apricot/45 to-rose/30", "from-violet/45 to-teal/25", "from-rose/40 to-apricot/30"];
-
-export function Avatar({ name, emoji, size = 44, seed = name }: { name: string; emoji?: string | null; size?: number; seed?: string }) {
-  const bg = AVATAR_BG[[...seed].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_BG.length];
+/** Person avatar in their own theme colour; `glow` adds a soft halo (active person, headers). */
+export function Avatar({ name, emoji, size = 44, seed = name, glow = false }: { name: string; emoji?: string | null; size?: number; seed?: string; glow?: boolean }) {
+  const a = ACCENTS[personAccent(seed)];
   return (
     <span
-      className={cx("grid shrink-0 place-items-center rounded-full bg-gradient-to-br font-semibold ring-1 ring-white/15", bg)}
-      style={{ width: size, height: size, fontSize: emoji ? size * 0.5 : size * 0.38 }}
+      className={cx("grid shrink-0 place-items-center rounded-full bg-gradient-to-br font-bold text-ink-950 ring-2 ring-white/20", a.tile)}
+      style={{ width: size, height: size, fontSize: emoji ? size * 0.52 : size * 0.4, boxShadow: glow ? `0 0 0 3px rgba(6,6,12,0.9), 0 0 ${size * 0.6}px ${a.glow}` : undefined }}
       aria-hidden
     >
       {emoji || name.trim().charAt(0).toUpperCase()}

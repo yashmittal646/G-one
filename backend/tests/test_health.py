@@ -109,3 +109,19 @@ def test_existing_child_vaccines_up_to_date_by_default(client):
     v = next(v for v in client.get(f"/profiles/{kid}/vaccinations", headers=h(parent)).json() if v["status"] == "done_before")
     r = client.post(f"/profiles/{kid}/vaccinations/{v['id']}/given", headers=h(parent), json={"given_on": "2018-03-01"})
     assert r.json()["status"] == "given" and r.json()["done_before_joining"] is False
+
+
+def test_vaccine_plan_date_and_catch_up(client):
+    parent = signup(client)
+    r = client.post("/profiles", headers=h(parent), json={"display_name": "B", "dob": years_ago(2, 10), "sex": "male", "vaccines_up_to_date": False})
+    kid = r.json()["id"]
+    vax = client.get(f"/profiles/{kid}/vaccinations", headers=h(parent)).json()
+    overdue = [v for v in vax if v["status"] == "overdue"]
+    assert len(overdue) > 20
+
+    moved = client.patch(f"/profiles/{kid}/vaccinations/{overdue[0]['id']}", headers=h(parent), json={"due_on": "2099-01-01"}).json()
+    assert moved["due_on"] == "2099-01-01" and moved["status"] == "upcoming"
+
+    after = client.post(f"/profiles/{kid}/vaccinations/catch-up", headers=h(parent)).json()
+    assert not [v for v in after if v["status"] == "overdue"]
+    assert sum(v["status"] == "done_before" for v in after) == len(overdue) - 1

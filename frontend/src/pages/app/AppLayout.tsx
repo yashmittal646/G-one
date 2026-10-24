@@ -7,18 +7,23 @@ import { LogoMark } from "../../components/Logo";
 import { Avatar, cx, Skeleton } from "../../components/app/ui";
 import { useAuthActions, useSession } from "../../lib/auth";
 import { firstName } from "../../lib/format";
+import { ACCENTS, personAccent } from "../../lib/theme";
 import { AddMemberModal } from "./AddMember";
 
 /** Lets any page open the "add a child" dialog. */
 const AddMemberContext = createContext<() => void>(() => {});
 export const useOpenAddMember = () => useContext(AddMemberContext);
 
+/** Living aurora behind the app: blurred colour fields drifting slowly (pure CSS transforms, cheap on the GPU). */
 function AppBackground() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-ink-950">
-      <div className="absolute -left-40 -top-40 h-[520px] w-[520px] rounded-full bg-violet/15 blur-[120px]" />
-      <div className="absolute -right-32 top-1/3 h-[460px] w-[460px] rounded-full bg-teal/10 blur-[120px]" />
-      <div className="absolute bottom-[-200px] left-1/3 h-[420px] w-[420px] rounded-full bg-apricot/[0.07] blur-[120px]" />
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#07061a]">
+      <div className="absolute -left-48 -top-48 h-[640px] w-[640px] rounded-full bg-violet-600/30 blur-[130px] [animation:drift_26s_ease-in-out_infinite] will-change-transform" />
+      <div className="absolute -right-40 top-[18%] h-[560px] w-[560px] rounded-full bg-cyan-500/20 blur-[130px] [animation:drift_32s_ease-in-out_infinite_reverse] will-change-transform" />
+      <div className="absolute bottom-[-260px] left-[22%] h-[600px] w-[600px] rounded-full bg-fuchsia-600/20 blur-[140px] [animation:drift_38s_ease-in-out_infinite] will-change-transform" />
+      <div className="absolute bottom-[10%] right-[8%] h-[360px] w-[360px] rounded-full bg-amber-400/10 blur-[120px] [animation:drift_30s_ease-in-out_infinite_reverse] will-change-transform" />
+      {/* faint dotted grid gives the glass something to refract */}
+      <div className="absolute inset-0 opacity-[0.35] [background-image:radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
     </div>
   );
 }
@@ -67,14 +72,25 @@ export function AppLayout() {
                 key={p.id}
                 to={`/app/p/${p.id}`}
                 className={({ isActive }) =>
-                  cx("flex items-center gap-3 rounded-2xl px-2.5 py-2 transition-colors", isActive ? "bg-white/[0.08]" : "hover:bg-white/[0.04]")
+                  cx("relative flex items-center gap-3 rounded-2xl px-2.5 py-2 transition-colors", isActive ? "bg-white/[0.08]" : "hover:bg-white/[0.04]")
                 }
               >
-                <Avatar name={p.display_name} emoji={p.avatar} size={34} seed={p.id} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-medium">{p.role === "self" ? `${firstName(p.display_name)} (you)` : p.display_name}</span>
-                  <span className="block text-[12px] text-white/40">{p.age} {p.age === 1 ? "year" : "years"}</span>
-                </span>
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <motion.span
+                        layoutId="side-active"
+                        className={cx("absolute left-0 top-2 bottom-2 w-1 rounded-full bg-gradient-to-b", ACCENTS[personAccent(p.id)].tile)}
+                        transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                      />
+                    )}
+                    <Avatar name={p.display_name} emoji={p.avatar} size={36} seed={p.id} glow={isActive} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-medium">{p.role === "self" ? `${firstName(p.display_name)} (you)` : p.display_name}</span>
+                      <span className="block text-[12px] text-white/40">{p.age} {p.age === 1 ? "year" : "years"}</span>
+                    </span>
+                  </>
+                )}
               </NavLink>
             ))}
             <button onClick={() => setAdding(true)} className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-[14px] text-white/55 transition-colors hover:bg-white/[0.04] hover:text-white">

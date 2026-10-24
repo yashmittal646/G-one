@@ -323,3 +323,16 @@ export function useMarkNotificationRead() {
     },
   });
 }
+
+/** Rename, change avatar or blood group. */
+export function useUpdateProfile(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["ProfileUpdate"]) => call(api.PATCH("/profiles/{profile_id}", { params: { path: { profile_id: id } }, body })),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.person(id) });
+      qc.invalidateQueries({ queryKey: keys.profiles });
+      qc.invalidateQueries({ queryKey: keys.dashboard });
+    },
+  });
+}

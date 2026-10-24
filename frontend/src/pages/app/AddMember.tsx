@@ -6,9 +6,10 @@ import { ApiError } from "../../api/client";
 import { useAddChild } from "../../api/queries";
 import { Button, cx, Field, Input, Modal, Segmented, Select } from "../../components/app/ui";
 import { firstName, isoToday } from "../../lib/format";
+import { tidyName } from "../../lib/theme";
 
-const EMOJIS = ["🦊", "🐼", "🦁", "🐯", "🐨", "🐸", "🦄", "🐬", "🦋", "🐣", "🌻", "🌈", "⭐", "🚀", "⚽", "🎨"];
-const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+export const EMOJIS = ["🦊", "🐼", "🦁", "🐯", "🐨", "🐸", "🦄", "🐬", "🦋", "🐣", "🌻", "🌈", "⭐", "🚀", "⚽", "🎨"];
+export const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 type Form = { display_name: string; dob: string; sex?: "female" | "male" | "other"; blood_group: string; avatar: string; vaccines_up_to_date: boolean };
 
@@ -34,7 +35,7 @@ export function AddMemberModal({ open, onClose }: { open: boolean; onClose: () =
     if (!sex) return setError("Choose their sex so we can schedule the right check-ups.");
     try {
       const upToDate = hasPastVaccines(rest.dob) ? vaccines_up_to_date : true;
-      const p = await add.mutateAsync({ ...rest, sex, blood_group: blood_group || null, vaccines_up_to_date: upToDate });
+      const p = await add.mutateAsync({ ...rest, display_name: tidyName(rest.display_name), sex, blood_group: blood_group || null, vaccines_up_to_date: upToDate });
       toast.success(`${firstName(p.display_name)} added`, {
         description: upToDate ? "Upcoming vaccines and check-ups are scheduled." : "Past vaccines are marked as due so you can catch up.",
       });

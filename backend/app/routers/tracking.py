@@ -18,6 +18,7 @@ from app.schemas import (
     PubertyIn,
     PubertyOut,
     VaccinationGivenIn,
+    VaccinationPlanIn,
     VaccinationOut,
 )
 from app.services.schedules import add_months, seed_vaccinations, sync_screening_appointments
@@ -198,3 +199,25 @@ def mark_given(profile_id: str, vaccination_id: str, body: VaccinationGivenIn, d
     v.done_before_joining = False
     db.commit()
     return _vaccine_out(v, date.today())
+
+
+@router.patch("/vaccinations/{vaccination_id}", response_model=VaccinationOut)
+def plan_vaccination(profile_id: str, vaccination_id: str, body: VaccinationPlanIn, db: DB, actor: CurrentActor):
+    """Move a dose's planned date (e.g. to match the paediatrician's appointment)."""
+    require(db, actor, profile_id, "records:write")
+    v = get_owned(db, Vaccination, profile_id, vaccination_id)
+    v.due_on = body.due_on
+    db.commit()
+    return _vaccine_out(v, date.today())
+
+
+@router.post("/vaccinations/catch-up", response_model=list[VaccinationOut])
+def mark_past_doses_done(profile_id: str, db: DB, actor: CurrentActor):
+    """'These were all given': overdue doses become done-before-joining (date unknown)."""
+    require(db, actor, profile_id, "records:write")
+    today = date.today()
+    for v in db.scalars(select(Vaccination).where(Vaccination.profile_id == profile_id, Vaccination.given_on.is_(None))):
+        if _vaccine_out(v, today).status == "overdue":
+            v.done_before_joining = True
+    db.commit()
+    return list_vaccinations(profile_id, db, actor)

@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarClock, Check, ChevronDown, MapPin, Pencil, Phone, Plus, RefreshCw, SkipForward, Stethoscope, Trash2 } from "lucide-react";
+import { Check, ChevronDown, MapPin, Pencil, Phone, Plus, RefreshCw, SkipForward, Stethoscope, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import {
   type Provider,
   type Vaccination,
   useAllAppointments,
+  usePlanVaccine,
   useDeleteAppointment,
   useDeleteProvider,
   useProviders,
@@ -22,6 +23,7 @@ import {
 import { Badge, Button, Card, cx, EmptyState, Field, Input, Modal, Select, Skeleton } from "../../components/app/ui";
 import { dueLabel, firstName, isoToday, shortDate } from "../../lib/format";
 import { canEdit, usePerson } from "./Person";
+import { DateChip, relativeHint } from "../../components/app/fancy";
 
 const KIND_EMOJI: Record<Schemas["AppointmentKind"], string> = { checkup: "🩺", test: "🧪", dental: "🦷", eye: "👁️", specialist: "👩‍⚕️", other: "📌" };
 
@@ -114,9 +116,9 @@ function ApptRow({ a, providers, editable, onEdit }: { a: Appointment; providers
   const p = usePerson();
   const update = useUpdateAppointment(p.id);
   const del = useDeleteAppointment(p.id);
-  const [rescheduling, setRescheduling] = useState(false);
   const provider = providers.find((x) => x.id === a.provider_id);
   const overdue = a.due_on < isoToday();
+  const soon = !overdue && a.due_on <= new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
 
   const setStatus = (status: "done" | "skipped") =>
     update.mutate(
@@ -125,22 +127,25 @@ function ApptRow({ a, providers, editable, onEdit }: { a: Appointment; providers
     );
 
   return (
-    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 20 }} className="group rounded-2xl bg-white/[0.03] px-4 py-3">
+    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 20 }} className="group rounded-2xl bg-white/[0.04] px-4 py-3">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-lg">{KIND_EMOJI[a.kind]}</span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-white/[0.12] to-white/[0.03] text-xl">{KIND_EMOJI[a.kind]}</span>
         <div className="min-w-0 flex-1">
           <div className="font-medium">{a.title}</div>
-          <div className="text-[12.5px] text-white/45">
-            <span className={overdue ? "text-rose" : ""}>{dueLabel(a.due_on)}</span> · {shortDate(a.due_on)}
-            {a.recurrence_months ? ` · every ${a.recurrence_months} mo` : ""}
-            {provider && ` · ${provider.name}`}
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px] text-white/45">
+            <DateChip value={a.due_on} tone={overdue ? "overdue" : soon ? "soon" : "neutral"} editable={editable} label={`Change date for ${a.title}`}
+              onChange={(due_on) => update.mutateAsync({ appointmentId: a.id, body: { due_on } }).then(() => toast.success(`Moved to ${shortDate(due_on)}`))} />
+            <span>
+              {relativeHint(a.due_on)}
+              {a.recurrence_months ? ` · every ${a.recurrence_months} mo` : ""}
+              {provider && ` · ${provider.name}`}
+            </span>
           </div>
-          {a.notes && <div className="mt-0.5 text-[12.5px] text-white/55">{a.notes}</div>}
+          {a.notes && <div className="mt-1 text-[12.5px] text-white/55">{a.notes}</div>}
         </div>
         {editable && (
           <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
             <Button size="sm" variant="secondary" icon={<Check size={14} />} loading={update.isPending && update.variables?.body.status === "done"} onClick={() => setStatus("done")}>Done</Button>
-            <button aria-label="Reschedule" title="Reschedule" onClick={() => setRescheduling((r) => !r)} className="grid h-9 w-9 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><CalendarClock size={15} /></button>
             <button aria-label="Skip" title="Skip this one" onClick={() => setStatus("skipped")} className="grid h-9 w-9 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><SkipForward size={15} /></button>
             <button aria-label="Edit" title="Edit" onClick={onEdit} className="grid h-9 w-9 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><Pencil size={14} /></button>
             {!a.rule_key && (
@@ -149,24 +154,6 @@ function ApptRow({ a, providers, editable, onEdit }: { a: Appointment; providers
           </div>
         )}
       </div>
-      <AnimatePresence>
-        {rescheduling && (
-          <motion.form
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="flex items-center gap-2 overflow-hidden pt-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const due_on = new FormData(e.currentTarget).get("due_on") as string;
-              update.mutate({ appointmentId: a.id, body: { due_on } }, { onSuccess: () => { toast.success(`Moved to ${shortDate(due_on)}`); setRescheduling(false); } });
-            }}
-          >
-            <Input name="due_on" type="date" defaultValue={a.due_on} className="h-10 max-w-[200px]" aria-label="New date" />
-            <Button size="sm" type="submit">Move</Button>
-          </motion.form>
-        )}
-      </AnimatePresence>
     </motion.li>
   );
 }
@@ -272,8 +259,10 @@ const STAMP: Record<string, string> = {
 function VaccineDoseModal({ v, onClose }: { v: Vaccination | null; onClose: () => void }) {
   const p = usePerson();
   const given = useMarkVaccineGiven(p.id);
+  const plan = usePlanVaccine(p.id);
   const [date, setDate] = useState(isoToday());
   if (!v) return null;
+  const pending = v.status !== "given" && v.status !== "done_before";
   return (
     <Modal open={!!v} onClose={onClose} title={`${v.vaccine} · dose ${v.dose}`}>
       <div className="space-y-5">
@@ -284,9 +273,19 @@ function VaccineDoseModal({ v, onClose }: { v: Vaccination | null; onClose: () =
           {v.status === "due" && <>⏰ Due {dueLabel(v.due_on).toLowerCase()} ({shortDate(v.due_on)}).</>}
           {v.status === "upcoming" && <>📅 Scheduled for {shortDate(v.due_on)}.</>}
         </div>
+        {canEdit(p) && pending && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/20 bg-amber-400/[0.07] p-3.5">
+            <div>
+              <div className="text-[13.5px] font-medium">Planned for</div>
+              <div className="text-[12px] text-white/50">Move it to match the paediatrician's appointment</div>
+            </div>
+            <DateChip value={v.due_on} tone={v.status === "overdue" ? "overdue" : "soon"} label={`Plan ${v.vaccine}`}
+              onChange={(due_on) => plan.mutateAsync({ vaccinationId: v.id, due_on }).then(() => { toast.success(`${v.vaccine} planned for ${shortDate(due_on)}`); onClose(); })} />
+          </div>
+        )}
         {canEdit(p) && (
           <>
-            <Field label="Date given" htmlFor="vx-date">
+            <Field label={pending ? "Already given? Date given" : "Date given"} htmlFor="vx-date">
               <Input id="vx-date" type="date" max={isoToday()} value={date} onChange={(e) => setDate(e.target.value)} />
             </Field>
             <div className="flex justify-end gap-2">
