@@ -1,0 +1,116 @@
+import { format, parseISO } from "date-fns";
+import { motion } from "motion/react";
+import { useMemo, useState } from "react";
+import { type TimelineItem, useTimeline } from "../../api/queries3";
+import { Button, cx, EmptyState, Skeleton } from "../../components/app/ui";
+import { firstName } from "../../lib/format";
+import { usePerson } from "./Person";
+
+const STYLE: Record<string, { emoji: string; color: string; label: string; group: string }> = {
+  illness: { emoji: "🤒", color: "#fb7185", label: "Illness", group: "history" },
+  allergy: { emoji: "⚠️", color: "#fdba74", label: "Allergy", group: "history" },
+  condition: { emoji: "🫀", color: "#fb7185", label: "Condition", group: "history" },
+  surgery: { emoji: "🩹", color: "#fb7185", label: "Surgery", group: "history" },
+  injury: { emoji: "🦴", color: "#fb7185", label: "Injury", group: "history" },
+  prescription: { emoji: "💊", color: "#a78bfa", label: "Prescription", group: "medicines" },
+  document_report: { emoji: "🧪", color: "#5eead4", label: "Lab report", group: "reports" },
+  document_scan: { emoji: "🩻", color: "#5eead4", label: "Scan", group: "reports" },
+  document_other: { emoji: "📄", color: "#5eead4", label: "Document", group: "reports" },
+  vaccination: { emoji: "💉", color: "#fdba74", label: "Vaccine", group: "checkups" },
+  symptom: { emoji: "🌡️", color: "#a78bfa", label: "Symptom", group: "history" },
+  puberty: { emoji: "🌱", color: "#5eead4", label: "Milestone", group: "growth" },
+  growth: { emoji: "📏", color: "#5eead4", label: "Growth", group: "growth" },
+};
+const styleOf = (kind: string) =>
+  STYLE[kind] ?? (kind.startsWith("appointment_") ? { emoji: "🩺", color: "#a78bfa", label: "Check-up", group: "checkups" } : { emoji: "•", color: "#ffffff", label: kind, group: "history" });
+
+const FILTERS = [
+  ["all", "Everything"],
+  ["history", "Illnesses & symptoms"],
+  ["medicines", "Prescriptions"],
+  ["reports", "Reports"],
+  ["checkups", "Check-ups & vaccines"],
+  ["growth", "Growth"],
+] as const;
+
+export default function TimelinePage() {
+  const p = usePerson();
+  const timeline = useTimeline(p.id);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
+
+  const months = useMemo(() => {
+    const items = (timeline.data?.pages.flat() ?? []).filter((i) => filter === "all" || styleOf(i.kind).group === filter);
+    const out: [string, TimelineItem[]][] = [];
+    for (const it of items) {
+      const key = format(parseISO(it.on), "MMMM yyyy");
+      const last = out.at(-1);
+      if (last?.[0] === key) last[1].push(it);
+      else out.push([key, [it]]);
+    }
+    return out;
+  }, [timeline.data, filter]);
+
+  return (
+    <div>
+      <div className="-mx-1 mb-8 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        {FILTERS.map(([key, label]) => (
+          <button key={key} onClick={() => setFilter(key)}
+            className={cx("whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] transition-colors", filter === key ? "bg-white text-ink-950" : "bg-white/[0.05] text-white/65 hover:bg-white/10")}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {timeline.isLoading ? (
+        <div className="space-y-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}</div>
+      ) : months.length === 0 ? (
+        <EmptyState icon="🕰️" title="Nothing here yet" body={`As you add records, reports, check-ups and vaccines, ${firstName(p.display_name)}'s story builds up here.`} />
+      ) : (
+        <div className="relative">
+          <div className="absolute bottom-0 left-[19px] top-2 w-px bg-gradient-to-b from-violet/50 via-white/10 to-transparent" />
+          {months.map(([month, items]) => (
+            <section key={month} className="mb-8">
+              <h2 className="sticky top-16 z-10 mb-3 ml-12 inline-block rounded-full bg-ink-950/80 px-3 py-1 text-[12px] font-medium uppercase tracking-[0.16em] text-white/45 backdrop-blur lg:top-4">
+                {month}
+              </h2>
+              <ol className="space-y-2.5">
+                {items.map((it, i) => {
+                  const s = styleOf(it.kind);
+                  return (
+                    <motion.li
+                      key={it.kind + it.ref_id}
+                      initial={{ opacity: 0, x: -12 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true, margin: "-40px" }}
+                      transition={{ duration: 0.45, delay: Math.min(i * 0.04, 0.3), ease: [0.16, 1, 0.3, 1] }}
+                      className="relative flex gap-4"
+                    >
+                      <span className="relative z-[1] grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink-900 text-[17px] ring-1 ring-white/12" style={{ boxShadow: `0 0 22px -6px ${s.color}` }}>
+                        {s.emoji}
+                      </span>
+                      <div className="min-w-0 flex-1 rounded-2xl glass px-4 py-3">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span className="font-medium">{it.title}</span>
+                          <span className="text-[12px] text-white/40">{format(parseISO(it.on), "d MMM")}</span>
+                        </div>
+                        <div className="mt-0.5 text-[12.5px]">
+                          <span style={{ color: s.color }}>{s.label}</span>
+                          {it.detail && <span className="text-white/50"> · {it.detail}</span>}
+                        </div>
+                      </div>
+                    </motion.li>
+                  );
+                })}
+              </ol>
+            </section>
+          ))}
+          {timeline.hasNextPage && (
+            <div className="ml-14">
+              <Button variant="secondary" loading={timeline.isFetchingNextPage} onClick={() => timeline.fetchNextPage()}>Show older</Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

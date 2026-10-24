@@ -47,7 +47,7 @@ export const useAllergies = (id: string) =>
   });
 
 /** After changing anything about a person, refresh their data and the family dashboard. */
-function useRefreshPerson() {
+export function useRefreshPerson() {
   const qc = useQueryClient();
   return (id: string) => {
     qc.invalidateQueries({ queryKey: keys.person(id) });

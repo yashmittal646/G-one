@@ -272,3 +272,16 @@ def test_normalize_prescription_medication(raw, expected):
     from app.ai.extraction import normalize_medication
 
     assert normalize_medication(raw) == expected
+
+
+def test_timestamps_round_trip_with_timezone(client):
+    """A reading taken at 00:43 IST must come back as the same instant (SQLite drops tzinfo)."""
+    from datetime import datetime as dt
+
+    adult = signup(client, dob=years_ago(40), sex="female")
+    me = client.get("/auth/me", headers=h(adult)).json()["own_profile_id"]
+    sent = "2026-10-25T00:43:00+05:30"
+    client.post(f"/profiles/{me}/vitals", headers=h(adult), json={"kind": "heart_rate", "value": 72, "measured_at": sent})
+    got = client.get(f"/profiles/{me}/vitals", headers=h(adult)).json()[0]["measured_at"]
+    assert dt.fromisoformat(got) == dt.fromisoformat(sent)
+    assert dt.fromisoformat(got).tzinfo is not None

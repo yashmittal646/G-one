@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ApiError, type Schemas } from "../../api/client";
 import { type RecordKind, useDeleteRecord, useRecords, useSaveRecord } from "../../api/queries";
+import { useAddFamilyHistory, useDeleteFamilyHistory, useFamilyConditions, useFamilyHistory } from "../../api/queries3";
 import { Badge, Button, Card, cx, EmptyState, Field, Input, Modal, Select, Skeleton } from "../../components/app/ui";
 import { firstName, isoToday, shortDate } from "../../lib/format";
 import { canEdit, usePerson } from "./Person";
@@ -188,7 +189,79 @@ export default function RecordsPage() {
         </div>
       )}
 
+      <FamilyHistory />
+
       <RecordModal open={modal.open} editing={modal.editing} defaultKind={modal.kind} onClose={() => setModal((m) => ({ ...m, open: false }))} />
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- family history
+
+const CONDITION_LABEL: Record<string, string> = {
+  diabetes: "Diabetes", heart_disease: "Heart disease", high_bp: "High blood pressure", high_cholesterol: "High cholesterol",
+  stroke: "Stroke", breast_cancer: "Breast cancer", ovarian_cancer: "Ovarian cancer", colon_cancer: "Colon cancer",
+  prostate_cancer: "Prostate cancer", thyroid: "Thyroid problems", osteoporosis: "Osteoporosis", asthma: "Asthma",
+  allergies: "Allergies", kidney_disease: "Kidney disease", mental_health: "Mental health condition", glaucoma: "Glaucoma", other: "Other",
+};
+const RELATIONS = ["Mother", "Father", "Sister", "Brother", "Maternal grandmother", "Maternal grandfather", "Paternal grandmother", "Paternal grandfather", "Aunt", "Uncle"];
+
+function FamilyHistory() {
+  const p = usePerson();
+  const editable = canEdit(p);
+  const list = useFamilyHistory(p.id);
+  const conditions = useFamilyConditions(p.id);
+  const add = useAddFamilyHistory(p.id);
+  const del = useDeleteFamilyHistory(p.id);
+  const [f, setF] = useState({ relation: "Mother", condition: "diabetes", age: "" });
+
+  const submit = () =>
+    add.mutate(
+      { relation: f.relation, condition: f.condition, age_at_diagnosis: f.age ? Number(f.age) : null },
+      {
+        onSuccess: () => {
+          toast.success("Family history saved", { description: "Check-ups are re-checked: some screenings may now start earlier." });
+          setF({ ...f, age: "" });
+        },
+        onError: (e) => toast.error(e.message),
+      },
+    );
+
+  return (
+    <Card className="mt-5 p-5 sm:p-6">
+      <h2 className="flex items-center gap-2 font-semibold">🧬 Family history</h2>
+      <p className="mt-1 text-[13.5px] text-white/50">Conditions in close family. Some move recommended screenings earlier, e.g. diabetes in a parent means sugar tests from 20.</p>
+      {list.isLoading ? (
+        <Skeleton className="mt-4 h-16" />
+      ) : (
+        <ul className="mt-4 flex flex-wrap gap-2">
+          {(list.data ?? []).map((e) => (
+            <li key={e.id} className="group flex items-center gap-2 rounded-full bg-white/[0.05] py-1.5 pl-3.5 pr-2 text-[13.5px]">
+              <span className="text-white/55">{e.relation}</span>
+              <span className="font-medium">{CONDITION_LABEL[e.condition] ?? e.condition}</span>
+              {e.age_at_diagnosis && <span className="text-white/40">at {e.age_at_diagnosis}</span>}
+              {editable && (
+                <button aria-label={`Remove ${e.relation} ${e.condition}`} onClick={() => del.mutate(e.id)} className="grid h-6 w-6 place-items-center rounded-full text-white/35 hover:bg-white/10 hover:text-rose">
+                  <Trash2 size={12} />
+                </button>
+              )}
+            </li>
+          ))}
+          {!list.data?.length && <li className="text-[14px] text-white/40">Nothing added yet.</li>}
+        </ul>
+      )}
+      {editable && (
+        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_1.2fr_110px_auto]">
+          <Select aria-label="Relative" value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value })} className="h-11">
+            {RELATIONS.map((r) => <option key={r}>{r}</option>)}
+          </Select>
+          <Select aria-label="Condition" value={f.condition} onChange={(e) => setF({ ...f, condition: e.target.value })} className="h-11">
+            {(conditions.data ?? Object.keys(CONDITION_LABEL)).map((c) => <option key={c} value={c}>{CONDITION_LABEL[c] ?? c}</option>)}
+          </Select>
+          <Input aria-label="Age at diagnosis" placeholder="Age" inputMode="numeric" value={f.age} onChange={(e) => setF({ ...f, age: e.target.value.replace(/\D/g, "") })} className="h-11" />
+          <Button aria-label="Add family history" onClick={submit} loading={add.isPending} icon={<Plus size={15} />}>Add</Button>
+        </div>
+      )}
+    </Card>
   );
 }

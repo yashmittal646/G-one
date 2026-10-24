@@ -93,6 +93,14 @@ def public_emergency_card(token: str, db: DB):
 
 # ---------------------------------------------------------------- timeline
 
+MILESTONE_TITLES = {
+    "onset": "Puberty started",
+    "first_period": "First period",
+    "voice_change": "Voice started changing",
+    "growth_spurt": "Growth spurt",
+    "other": "Growing-up milestone",
+}
+
 
 @router.get("/profiles/{profile_id}/timeline", response_model=list[TimelineItem])
 def timeline(
@@ -124,10 +132,10 @@ def timeline(
     for s in db.scalars(select(SymptomLog).where(SymptomLog.profile_id == pid)):
         items.append(TimelineItem(on=s.started_on, kind="symptom", title=s.symptom, detail=f"severity {s.severity}/5", ref_id=s.id))
     for e in db.scalars(select(PubertyEvent).where(PubertyEvent.profile_id == pid)):
-        items.append(TimelineItem(on=e.occurred_on, kind="puberty", title=e.milestone.replace("_", " "), ref_id=e.id))
+        items.append(TimelineItem(on=e.occurred_on, kind="puberty", title=MILESTONE_TITLES.get(e.milestone, e.milestone.replace("_", " ").capitalize()), ref_id=e.id))
     for g in db.scalars(select(GrowthEntry).where(GrowthEntry.profile_id == pid)):
         parts = [f"{g.height_cm} cm" if g.height_cm else "", f"{g.weight_kg} kg" if g.weight_kg else ""]
-        items.append(TimelineItem(on=g.measured_on, kind="growth", title="Measured", detail=" / ".join(p for p in parts if p), ref_id=g.id))
+        items.append(TimelineItem(on=g.measured_on, kind="growth", title="Height & weight", detail=" / ".join(p for p in parts if p), ref_id=g.id))
 
     if since:
         items = [i for i in items if i.on >= since]

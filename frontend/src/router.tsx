@@ -7,11 +7,14 @@ import HomePage from "./pages/app/Home";
 import MedicinesPage from "./pages/app/Medicines";
 import { ComingSoon, PersonLayout, PersonOverview } from "./pages/app/Person";
 import RecordsPage from "./pages/app/Records";
+import SchedulePage from "./pages/app/Schedule";
+import TimelinePage from "./pages/app/Timeline";
 import { Skeleton } from "./components/app/ui";
 
 // Heavy pages load on demand: the landing page (WebGL, scroll effects) and reports (charts).
 const Landing = lazy(() => import("./pages/Landing"));
 const ReportsPage = lazy(() => import("./pages/app/Reports"));
+const HealthPage = lazy(() => import("./pages/app/Health"));
 
 /** Logged-in visitors skip login/signup and go straight to their space. */
 function GuestOnly({ children }: { children: ReactNode }) {
@@ -58,9 +61,9 @@ export const router = createBrowserRouter([
           { path: "records", element: <RecordsPage /> },
           { path: "reports", element: <Suspense fallback={<Skeleton className="h-96" />}><ReportsPage /></Suspense> },
           { path: "medicines", element: <MedicinesPage /> },
-          { path: "health", element: <ComingSoon title="Vitals & growth" phase={3} /> },
-          { path: "schedule", element: <ComingSoon title="Check-ups & vaccines" phase={3} /> },
-          { path: "timeline", element: <ComingSoon title="Timeline" phase={3} /> },
+          { path: "health", element: <Suspense fallback={<Skeleton className="h-96" />}><HealthPage /></Suspense> },
+          { path: "schedule", element: <SchedulePage /> },
+          { path: "timeline", element: <TimelinePage /> },
           { path: "assistant", element: <ComingSoon title="AI assistant" phase={4} /> },
           { path: "settings", element: <ComingSoon title="Settings" phase={6} /> },
         ],

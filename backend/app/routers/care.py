@@ -1,6 +1,6 @@
 """Care team, medications & dose tracking, vitals, symptom diary, family history."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
@@ -275,7 +275,7 @@ def list_vitals(
     if kind:
         q = q.where(VitalReading.kind == kind)
     if days:
-        q = q.where(VitalReading.measured_at >= datetime.now() - timedelta(days=days))
+        q = q.where(VitalReading.measured_at >= datetime.now(timezone.utc) - timedelta(days=days))
     age = age_on(profile.dob)
     return [_vital_out(v, age) for v in db.scalars(q.order_by(VitalReading.measured_at))]
 

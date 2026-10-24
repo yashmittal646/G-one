@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime, timezone
 from enum import StrEnum
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, String, Text, TypeDecorator, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -18,9 +18,31 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class UTCDateTime(TypeDecorator):
+    """Timestamps stored as UTC and always returned timezone-aware.
+
+    SQLite drops tzinfo, so without this a reading taken at 00:43 IST came back as a bare "19:13"
+    that browsers read as local time. Naive inputs are treated as UTC.
+    """
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        aware = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return aware.astimezone(timezone.utc)
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return None
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
 class TimestampMixin:
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_id)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
 
 
 # ---------------------------------------------------------------- identity
@@ -64,7 +86,7 @@ class Profile(TimestampMixin, Base):
     share_mood_with_guardians: Mapped[bool] = mapped_column(Boolean, default=False)
     # One-time code a guardian hands to a 14+ child so they can create their own login.
     claim_code_hash: Mapped[str | None] = mapped_column(String(255))
-    claim_code_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    claim_code_expires: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
     guardianships: Mapped[list["Guardianship"]] = relationship(back_populates="profile", cascade="all, delete-orphan")
 
@@ -283,7 +305,7 @@ class VitalReading(TimestampMixin, Base):
     kind: Mapped[VitalKind] = mapped_column(String(20), index=True)
     value: Mapped[float] = mapped_column(Float)
     value2: Mapped[float | None] = mapped_column(Float)
-    measured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    measured_at: Mapped[datetime] = mapped_column(UTCDateTime)
     notes: Mapped[str | None] = mapped_column(String(255))
 
 
