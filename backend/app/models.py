@@ -53,6 +53,7 @@ class Profile(TimestampMixin, Base):
     dob: Mapped[date] = mapped_column(Date)
     sex: Mapped[Sex] = mapped_column(String(10))
     blood_group: Mapped[str | None] = mapped_column(String(5))
+    avatar: Mapped[str | None] = mapped_column(String(16))  # an emoji shown on family cards / child window
     owner_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), unique=True)
     # [{"name": "Mum", "phone": "+91...", "relation": "mother"}]
     emergency_contacts: Mapped[list[dict]] = mapped_column(JSON, default=list)
@@ -219,6 +220,8 @@ class Vaccination(TimestampMixin, Base):
     dose: Mapped[str] = mapped_column(String(30))
     due_on: Mapped[date] = mapped_column(Date)
     given_on: Mapped[date | None] = mapped_column(Date)
+    # Child joined the app later and the parent said vaccines were up to date: done, date unknown.
+    done_before_joining: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
 
 class CareProvider(TimestampMixin, Base):

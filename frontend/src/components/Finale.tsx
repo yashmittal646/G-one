@@ -1,6 +1,7 @@
 import { motion, useScroll, useTransform } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { useRef } from "react";
+import { Link } from "react-router";
 import { LogoMark } from "./Logo";
 import { Magnetic } from "./ui/motion";
 
@@ -29,15 +30,15 @@ export function CallToAction() {
         </p>
         <div className="mt-12 flex flex-wrap justify-center gap-3">
           <Magnetic>
-            <a href="/signup" className="group inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-[16px] font-semibold text-ink-950 shadow-[0_0_60px_rgba(255,255,255,0.25)]">
+            <Link to="/signup" className="group inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-[16px] font-semibold text-ink-950 shadow-[0_0_60px_rgba(255,255,255,0.25)]">
               Create your family space
               <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
-            </a>
+            </Link>
           </Magnetic>
           <Magnetic>
-            <a href="/login" className="inline-flex items-center rounded-full border hairline bg-white/[0.05] px-8 py-4 text-[16px] text-white/80 backdrop-blur hover:bg-white/[0.09]">
+            <Link to="/login" className="inline-flex items-center rounded-full border hairline bg-white/[0.05] px-8 py-4 text-[16px] text-white/80 backdrop-blur hover:bg-white/[0.09]">
               I already have an account
-            </a>
+            </Link>
           </Magnetic>
         </div>
       </motion.div>

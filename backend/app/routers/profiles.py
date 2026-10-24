@@ -1,5 +1,5 @@
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
@@ -33,6 +33,7 @@ def to_out(profile: Profile, role: Role) -> ProfileOut:
         dob=profile.dob,
         sex=profile.sex,
         blood_group=profile.blood_group,
+        avatar=profile.avatar,
         age=age_on(profile.dob),
         role=role.value,
         window="child" if is_minor(profile) else "adult",
@@ -68,12 +69,13 @@ def create_child(body: ProfileIn, db: DB, user_id: CurrentUserId):
     """Add a child. The caller becomes their first guardian."""
     if age_on(body.dob) >= settings.adult_age:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Adults sign up for their own account")
-    profile = Profile(**body.model_dump())
+    profile = Profile(**body.model_dump(exclude={"vaccines_up_to_date"}))
     db.add(profile)
     db.flush()
     db.add(Guardianship(guardian_user_id=user_id, profile_id=profile.id))
     db.commit()
-    seed_vaccinations(db, profile)
+    # Give a month's grace: something due last week may genuinely still be pending.
+    seed_vaccinations(db, profile, date.today() - timedelta(days=30) if body.vaccines_up_to_date else None)
     sync_screening_appointments(db, profile)
     return to_out(profile, Role.guardian)
 

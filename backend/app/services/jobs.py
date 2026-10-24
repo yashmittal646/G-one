@@ -61,6 +61,7 @@ def process_profile(db: Session, profile: Profile, today: date) -> None:
         select(Vaccination).where(
             Vaccination.profile_id == profile.id,
             Vaccination.given_on.is_(None),
+            Vaccination.done_before_joining.is_(False),
             Vaccination.due_on <= today + timedelta(days=14),
             Vaccination.due_on >= today - timedelta(days=365),
         )

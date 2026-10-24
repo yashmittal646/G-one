@@ -8,13 +8,14 @@ from sqlalchemy import func, select
 from app.deps import DB, CurrentActor
 from app.models import Appointment, LabResult, Notification, Profile, Vaccination
 from app.permissions import resolve_role
+from app.routers.care import doses_for_day
 from app.routers.profiles import list_profiles
-from app.schemas import NotificationOut
+from app.schemas import DashboardOut, NotificationOut
 
 router = APIRouter(tags=["home"])
 
 
-@router.get("/dashboard")
+@router.get("/dashboard", response_model=DashboardOut)
 def dashboard(db: DB, actor: CurrentActor):
     today = date.today()
     cards = []
@@ -22,6 +23,7 @@ def dashboard(db: DB, actor: CurrentActor):
         card: dict = {"profile": p}
         _, perms = resolve_role(db, actor, db.get(Profile, p.id))
         if "records:read" in perms:
+            card["doses_pending_today"] = sum(d.status == "pending" for d in doses_for_day(p.id, db, actor))
             card["upcoming"] = db.scalars(
                 select(Appointment)
                 .where(
@@ -35,6 +37,7 @@ def dashboard(db: DB, actor: CurrentActor):
                 select(func.count(Vaccination.id)).where(
                     Vaccination.profile_id == p.id,
                     Vaccination.given_on.is_(None),
+                    Vaccination.done_before_joining.is_(False),
                     Vaccination.due_on <= today + timedelta(days=14),
                 )
             )

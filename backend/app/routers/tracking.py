@@ -163,6 +163,8 @@ def _vaccine_out(v: Vaccination, today: date) -> VaccinationOut:
     out = VaccinationOut.model_validate(v)
     if v.given_on:
         out.status = "given"
+    elif v.done_before_joining:
+        out.status = "done_before"
     elif v.due_on < today - timedelta(days=30):
         out.status = "overdue"
     elif v.due_on <= today + timedelta(days=14):
@@ -193,5 +195,6 @@ def mark_given(profile_id: str, vaccination_id: str, body: VaccinationGivenIn, d
     require(db, actor, profile_id, "records:write")
     v = get_owned(db, Vaccination, profile_id, vaccination_id)
     v.given_on = body.given_on
+    v.done_before_joining = False
     db.commit()
     return _vaccine_out(v, date.today())

@@ -62,6 +62,9 @@ class ProfileIn(BaseModel):
     dob: date
     sex: Sex
     blood_group: str | None = None
+    avatar: str | None = Field(default=None, max_length=16)  # an emoji, e.g. "🦊"
+    # For a child added after birth: treat doses due before today as already done (date unknown).
+    vaccines_up_to_date: bool = True
 
 
 class EmergencyContact(BaseModel):
@@ -73,6 +76,7 @@ class EmergencyContact(BaseModel):
 class ProfileUpdate(BaseModel):
     display_name: str | None = None
     blood_group: str | None = Field(default=None, pattern="^(A|B|AB|O)[+-]$")
+    avatar: str | None = Field(default=None, max_length=16)
     emergency_contacts: list[EmergencyContact] | None = None
 
 
@@ -92,6 +96,7 @@ class ProfileOut(ORM):
     dob: date
     sex: Sex
     blood_group: str | None
+    avatar: str | None
     age: int
     role: str  # caller's role on this profile
     window: str  # "child" | "adult" - which UI to render
@@ -259,7 +264,8 @@ class VaccinationOut(ORM):
     dose: str
     due_on: date
     given_on: date | None
-    status: str = ""  # given | due | overdue | upcoming
+    done_before_joining: bool
+    status: str = ""  # given | done_before | due | overdue | upcoming
 
 
 class VaccinationGivenIn(BaseModel):
@@ -313,6 +319,19 @@ class ChatIn(BaseModel):
 
 
 # ---------------------------------------------------------------- dashboard
+
+
+class DashboardCard(BaseModel):
+    profile: ProfileOut
+    upcoming: list[AppointmentOut] = []  # next 30 days
+    vaccines_due: int = 0  # due within 14 days
+    labs_to_review: int = 0  # AI-extracted values awaiting confirmation
+    doses_pending_today: int = 0
+
+
+class DashboardOut(BaseModel):
+    profiles: list[DashboardCard]
+    unread_notifications: int
 
 
 class NotificationOut(ORM):

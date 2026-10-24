@@ -1,5 +1,7 @@
 import { motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { useState } from "react";
+import { Link } from "react-router";
+import { homeFor, useSession } from "../lib/auth";
 import { Logo } from "./Logo";
 import { Magnetic } from "./ui/motion";
 
@@ -16,6 +18,7 @@ export function Nav() {
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
   const [hidden, setHidden] = useState(false);
   const [solid, setSolid] = useState(false);
+  const session = useSession();
 
   // Hide when scrolling down, reveal on the way up.
   useMotionValueEvent(scrollY, "change", (y) => {
@@ -46,12 +49,12 @@ export function Nav() {
             ))}
           </div>
           <Magnetic strength={0.25}>
-            <a
-              href="#start"
+            <Link
+              to={session ? homeFor(session) : "/signup"}
               className="rounded-full bg-white px-4 py-2 text-[13.5px] font-semibold text-ink-950 transition-transform hover:scale-[1.04]"
             >
-              Get started
-            </a>
+              {session ? "Open my space" : "Get started"}
+            </Link>
           </Magnetic>
         </nav>
       </motion.header>

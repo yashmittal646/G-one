@@ -126,13 +126,16 @@ SCREENING_RULES: list[ScreeningRule] = [
 ]
 
 
-def seed_vaccinations(db: Session, profile: Profile) -> int:
+def seed_vaccinations(db: Session, profile: Profile, up_to_date_before: date | None = None) -> int:
+    """Load the IAP schedule. Doses due before `up_to_date_before` are marked done (date unknown)."""
     existing = {(v.vaccine, v.dose) for v in db.scalars(select(Vaccination).where(Vaccination.profile_id == profile.id))}
     added = 0
     for vaccine, dose, due, sex in IAP_SCHEDULE:
         if (vaccine, dose) in existing or (sex and sex != profile.sex):
             continue
-        db.add(Vaccination(profile_id=profile.id, vaccine=vaccine, dose=dose, due_on=due.from_(profile.dob)))
+        due_on = due.from_(profile.dob)
+        done = up_to_date_before is not None and due_on < up_to_date_before
+        db.add(Vaccination(profile_id=profile.id, vaccine=vaccine, dose=dose, due_on=due_on, done_before_joining=done))
         added += 1
     db.commit()
     return added

@@ -90,3 +90,22 @@ def test_daily_job_notifies_guardians(client, db):
     assert any(n["kind"] == "vaccine" for n in notes)
     assert len(notes) == len({n["message"] for n in notes})
     assert db.query(Notification).filter_by(profile_id=kid).count() >= 1
+
+
+def test_existing_child_vaccines_up_to_date_by_default(client):
+    parent = signup(client)
+    kid = add_child(client, parent, 9)  # vaccines_up_to_date defaults to True
+    statuses = {v["status"] for v in client.get(f"/profiles/{kid}/vaccinations", headers=h(parent)).json()}
+    assert "overdue" not in statuses and "done_before" in statuses
+    card = next(c for c in client.get("/dashboard", headers=h(parent)).json()["profiles"] if c["profile"]["id"] == kid)
+    assert card["vaccines_due"] < 5  # only genuinely upcoming doses (e.g. HPV at 9)
+
+    # Parent says they're NOT up to date: past doses show as overdue so they can be caught up.
+    r = client.post("/profiles", headers=h(parent), json={"display_name": "B", "dob": years_ago(9, 10), "sex": "male", "vaccines_up_to_date": False})
+    statuses = [v["status"] for v in client.get(f"/profiles/{r.json()['id']}/vaccinations", headers=h(parent)).json()]
+    assert statuses.count("overdue") > 20
+
+    # Recording a real date replaces "done before joining".
+    v = next(v for v in client.get(f"/profiles/{kid}/vaccinations", headers=h(parent)).json() if v["status"] == "done_before")
+    r = client.post(f"/profiles/{kid}/vaccinations/{v['id']}/given", headers=h(parent), json={"given_on": "2018-03-01"})
+    assert r.json()["status"] == "given" and r.json()["done_before_joining"] is False

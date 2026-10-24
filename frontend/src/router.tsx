@@ -1,0 +1,67 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import { createBrowserRouter, Navigate } from "react-router";
+import { homeFor, useSession } from "./lib/auth";
+import { ClaimPage, LoginPage, SignupPage } from "./pages/auth/AuthPages";
+import { AppLayout, FamilyPage } from "./pages/app/AppLayout";
+import HomePage from "./pages/app/Home";
+import { ComingSoon, PersonLayout, PersonOverview } from "./pages/app/Person";
+
+// The landing page is heavy (WebGL, scroll effects); load it separately from the app.
+const Landing = lazy(() => import("./pages/Landing"));
+
+/** Logged-in visitors skip login/signup and go straight to their space. */
+function GuestOnly({ children }: { children: ReactNode }) {
+  const session = useSession();
+  return session ? <Navigate to={homeFor(session)} replace /> : children;
+}
+
+function KidPlaceholder() {
+  return (
+    <div className="grid min-h-svh place-items-center bg-[linear-gradient(160deg,#ffe8cc,#ffd1dc_60%,#e9d5ff)] p-6 text-center text-[#3b1d3a]">
+      <div>
+        <div className="text-6xl">🦊</div>
+        <h1 className="mt-4 text-2xl font-bold">The child window is coming soon!</h1>
+        <p className="mt-2 opacity-70">Being built in phase 5.</p>
+      </div>
+    </div>
+  );
+}
+
+export const router = createBrowserRouter([
+  {
+    path: "/",
+    element: (
+      <Suspense fallback={<div className="min-h-svh bg-ink-950" />}>
+        <Landing />
+      </Suspense>
+    ),
+  },
+  { path: "/login", element: <GuestOnly><LoginPage /></GuestOnly> },
+  { path: "/signup", element: <GuestOnly><SignupPage /></GuestOnly> },
+  { path: "/claim", element: <GuestOnly><ClaimPage /></GuestOnly> },
+  { path: "/kid/*", element: <KidPlaceholder /> },
+  {
+    path: "/app",
+    element: <AppLayout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: "family", element: <FamilyPage /> },
+      {
+        path: "p/:id",
+        element: <PersonLayout />,
+        children: [
+          { index: true, element: <PersonOverview /> },
+          { path: "records", element: <ComingSoon title="Medical records" phase={2} /> },
+          { path: "reports", element: <ComingSoon title="Reports & labs" phase={2} /> },
+          { path: "medicines", element: <ComingSoon title="Medicines" phase={2} /> },
+          { path: "health", element: <ComingSoon title="Vitals & growth" phase={3} /> },
+          { path: "schedule", element: <ComingSoon title="Check-ups & vaccines" phase={3} /> },
+          { path: "timeline", element: <ComingSoon title="Timeline" phase={3} /> },
+          { path: "assistant", element: <ComingSoon title="AI assistant" phase={4} /> },
+          { path: "settings", element: <ComingSoon title="Settings" phase={6} /> },
+        ],
+      },
+    ],
+  },
+  { path: "*", element: <Navigate to="/" replace /> },
+]);
