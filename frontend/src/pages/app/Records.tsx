@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Bandage, Bone, ClipboardList, Dna, HeartPulse, type LucideIcon, Pencil, Plus, Thermometer, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -12,12 +12,12 @@ import { canEdit, usePerson } from "./Person";
 
 type Rec = Schemas["RecordOut"];
 
-const KINDS: { kind: RecordKind; label: string; emoji: string; hint: string }[] = [
-  { kind: "allergy", label: "Allergies", emoji: "⚠️", hint: "Medicines, foods, insects…" },
-  { kind: "condition", label: "Long-term conditions", emoji: "🫀", hint: "Asthma, diabetes, thyroid…" },
-  { kind: "illness", label: "Illnesses", emoji: "🤒", hint: "Fevers, infections, chickenpox…" },
-  { kind: "surgery", label: "Surgeries & procedures", emoji: "🩹", hint: "Operations, stitches…" },
-  { kind: "injury", label: "Injuries", emoji: "🦴", hint: "Fractures, sprains, burns…" },
+const KINDS: { kind: RecordKind; label: string; Icon: LucideIcon; hint: string }[] = [
+  { kind: "allergy", label: "Allergies", Icon: AlertTriangle, hint: "Medicines, foods, insects…" },
+  { kind: "condition", label: "Long-term conditions", Icon: HeartPulse, hint: "Asthma, diabetes, thyroid…" },
+  { kind: "illness", label: "Illnesses", Icon: Thermometer, hint: "Fevers, infections, chickenpox…" },
+  { kind: "surgery", label: "Surgeries & procedures", Icon: Bandage, hint: "Operations, stitches…" },
+  { kind: "injury", label: "Injuries", Icon: Bone, hint: "Fractures, sprains, burns…" },
 ];
 
 type Form = { kind: RecordKind; title: string; started_on: string; ended_on: string; severity: string; notes: string };
@@ -54,7 +54,7 @@ function RecordModal({ open, onClose, editing, defaultKind }: { open: boolean; o
         <Field label="Type" htmlFor="r-kind">
           <Select id="r-kind" {...register("kind")}>
             {KINDS.map((k) => (
-              <option key={k.kind} value={k.kind}>{k.emoji} {k.label}</option>
+              <option key={k.kind} value={k.kind}>{k.label}</option>
             ))}
           </Select>
         </Field>
@@ -113,21 +113,21 @@ export default function RecordsPage() {
 
       {all.length === 0 ? (
         <EmptyState
-          icon="📋"
+          icon={<ClipboardList size={22} />}
           title="No history yet"
           body="Start with allergies. They're shown on the emergency card and checked against every prescription."
           action={editable && <Button onClick={() => open("allergy")} icon={<Plus size={16} />}>Add an allergy</Button>}
         />
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
-          {KINDS.map(({ kind, label, emoji }) => {
+          {KINDS.map(({ kind, label, Icon }) => {
             const items = all.filter((r) => r.kind === kind);
             if (!items.length && kind !== "allergy") return null;
             return (
               <Card key={kind} className={cx("p-5", kind === "allergy" && "lg:col-span-2")}>
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="flex items-center gap-2 font-semibold">
-                    <span>{emoji}</span> {label} <span className="text-white/35">{items.length}</span>
+                    <Icon size={16} className="text-white/45" /> {label} <span className="text-white/35">{items.length}</span>
                   </h2>
                   {editable && (
                     <button onClick={() => open(kind)} aria-label={`Add ${label}`} className="grid h-8 w-8 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white">
@@ -229,7 +229,7 @@ function FamilyHistory() {
 
   return (
     <Card className="mt-5 p-5 sm:p-6">
-      <h2 className="flex items-center gap-2 font-semibold">🧬 Family history</h2>
+      <h2 className="flex items-center gap-2 font-semibold"><Dna size={16} className="text-white/45" /> Family history</h2>
       <p className="mt-1 text-[13.5px] text-white/50">Conditions in close family. Some move recommended screenings earlier, e.g. diabetes in a parent means sugar tests from 20.</p>
       {list.isLoading ? (
         <Skeleton className="mt-4 h-16" />

@@ -225,7 +225,7 @@ export function PrescriptionModal({ open, onClose, draft }: { open: boolean; onC
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         {draft && (
           <p className="rounded-2xl bg-violet/10 px-4 py-3 text-[13.5px] text-violet">
-            ✨ Read from the uploaded prescription. Please check every medicine and dose before saving, especially handwriting.
+            Read from the uploaded prescription. Please check every medicine and dose before saving, especially handwriting.
           </p>
         )}
         <div className="grid gap-5 sm:grid-cols-3">
@@ -390,7 +390,7 @@ export default function MedicinesPage() {
             {meds.isLoading ? (
               <Skeleton className="h-24" />
             ) : active.length === 0 ? (
-              <EmptyState icon="💊" title="No current medicines" body="Add one, or save a prescription and its doses appear here automatically." />
+              <EmptyState icon={<Pill size={22} />} title="No current medicines" body="Add one, or save a prescription and its doses appear here automatically." />
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 <AnimatePresence>{active.map((m) => <MedCard key={m.id} m={m} editable={editable} onEdit={() => setMedModal({ open: true, editing: m })} />)}</AnimatePresence>

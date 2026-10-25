@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronDown, MapPin, Pencil, Phone, Plus, RefreshCw, SkipForward, Stethoscope, Trash2 } from "lucide-react";
+import { CalendarCheck2, Check, ChevronDown, MapPin, Pencil, Phone, Plus, RefreshCw, SkipForward, Stethoscope, Syringe, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -22,10 +22,10 @@ import {
 } from "../../api/queries3";
 import { Badge, Button, Card, cx, EmptyState, Field, Input, Modal, Select, Skeleton } from "../../components/app/ui";
 import { dueLabel, firstName, isoToday, shortDate } from "../../lib/format";
-import { canEdit, usePerson } from "./Person";
+import { canEdit, KIND_ICON, usePerson } from "./Person";
 import { DateChip, relativeHint } from "../../components/app/fancy";
 
-const KIND_EMOJI: Record<Schemas["AppointmentKind"], string> = { checkup: "🩺", test: "🧪", dental: "🦷", eye: "👁️", specialist: "👩‍⚕️", other: "📌" };
+const KINDS: Schemas["AppointmentKind"][] = ["checkup", "test", "dental", "eye", "specialist", "other"];
 
 // ---------------------------------------------------------------- appointment modal
 
@@ -71,8 +71,8 @@ function AppointmentModal({ open, onClose, editing, providers }: { open: boolean
         <div className="grid gap-5 sm:grid-cols-[1fr_1.6fr]">
           <Field label="Type" htmlFor="a-kind">
             <Select id="a-kind" {...register("kind")}>
-              {(Object.keys(KIND_EMOJI) as Schemas["AppointmentKind"][]).map((k) => (
-                <option key={k} value={k}>{KIND_EMOJI[k]} {k[0].toUpperCase() + k.slice(1)}</option>
+              {KINDS.map((k) => (
+                <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>
               ))}
             </Select>
           </Field>
@@ -127,9 +127,9 @@ function ApptRow({ a, providers, editable, onEdit }: { a: Appointment; providers
     );
 
   return (
-    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 20 }} className="group rounded-2xl bg-white/[0.04] px-4 py-3">
+    <motion.li layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 20 }} className="group rounded-2xl border hairline bg-white/[0.025] px-4 py-3 transition-colors hover:bg-white/[0.045]">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-white/[0.12] to-white/[0.03] text-xl">{KIND_EMOJI[a.kind]}</span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border hairline text-white/50">{KIND_ICON[a.kind]}</span>
         <div className="min-w-0 flex-1">
           <div className="font-medium">{a.title}</div>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[12.5px] text-white/45">
@@ -194,7 +194,7 @@ function Appointments({ providers }: { providers: Provider[] }) {
   return (
     <Card className="p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-semibold"><Stethoscope size={17} className="text-violet" /> Check-ups & appointments</h2>
+        <h2 className="flex items-center gap-2 font-semibold"><Stethoscope size={17} className="text-white/45" /> Check-ups & appointments</h2>
         {editable && (
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" icon={<RefreshCw size={14} className={sync.isPending ? "animate-spin" : ""} />}
@@ -208,7 +208,7 @@ function Appointments({ providers }: { providers: Provider[] }) {
       {all.isLoading ? (
         <Skeleton className="h-40" />
       ) : groups.overdue.length + groups.soon.length + groups.later.length === 0 ? (
-        <EmptyState icon="🗓️" title="Nothing scheduled" body="Recommended check-ups for this age appear automatically. You can also add your own." />
+        <EmptyState icon={<CalendarCheck2 size={22} />} title="Nothing scheduled" body="Recommended check-ups for this age appear automatically. You can also add your own." />
       ) : (
         <div className="space-y-6">
           {section("Overdue", groups.overdue, "text-rose")}
@@ -226,7 +226,7 @@ function Appointments({ providers }: { providers: Provider[] }) {
               <motion.ul initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-2 space-y-1 overflow-hidden">
                 {groups.past.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] text-white/60">
-                    <span>{KIND_EMOJI[a.kind]}</span>
+                    <span className="text-white/35">{KIND_ICON[a.kind]}</span>
                     <span className="flex-1">{a.title}</span>
                     <Badge tone={a.status === "done" ? "teal" : "neutral"}>{a.status}</Badge>
                     <span className="text-white/40">{shortDate(a.due_on)}</span>
@@ -249,10 +249,10 @@ const AGE_GROUPS: [number, string][] = [
 ];
 
 const STAMP: Record<string, string> = {
-  given: "border-teal/50 bg-teal/15 text-teal",
+  given: "border-teal/40 bg-teal/10 text-teal",
   done_before: "border-teal/30 bg-transparent text-teal/80 border-dashed",
-  due: "border-apricot/60 bg-apricot/15 text-apricot",
-  overdue: "border-rose/60 bg-rose/15 text-rose",
+  due: "border-apricot/45 bg-apricot/[0.06] text-apricot",
+  overdue: "border-rose/30 bg-transparent text-rose/90",
   upcoming: "border-white/10 bg-white/[0.03] text-white/50",
 };
 
@@ -267,14 +267,14 @@ function VaccineDoseModal({ v, onClose }: { v: Vaccination | null; onClose: () =
     <Modal open={!!v} onClose={onClose} title={`${v.vaccine} · dose ${v.dose}`}>
       <div className="space-y-5">
         <div className="rounded-2xl bg-white/[0.04] p-4 text-[14px] text-white/70">
-          {v.status === "given" && <>✅ Given on <b>{shortDate(v.given_on!)}</b>. You can correct the date below.</>}
-          {v.status === "done_before" && <>✔️ Marked as done before {firstName(p.display_name)} joined. Add the real date if you have the vaccine card.</>}
-          {v.status === "overdue" && <>⚠️ Was due on {shortDate(v.due_on)}. Talk to the paediatrician about catching up.</>}
-          {v.status === "due" && <>⏰ Due {dueLabel(v.due_on).toLowerCase()} ({shortDate(v.due_on)}).</>}
-          {v.status === "upcoming" && <>📅 Scheduled for {shortDate(v.due_on)}.</>}
+          {v.status === "given" && <>Given on <b>{shortDate(v.given_on!)}</b>. You can correct the date below.</>}
+          {v.status === "done_before" && <>Marked as done before {firstName(p.display_name)} joined. Add the real date if you have the vaccine card.</>}
+          {v.status === "overdue" && <>Was due on {shortDate(v.due_on)}. Talk to the paediatrician about catching up.</>}
+          {v.status === "due" && <>Due {dueLabel(v.due_on).toLowerCase()} ({shortDate(v.due_on)}).</>}
+          {v.status === "upcoming" && <>Scheduled for {shortDate(v.due_on)}.</>}
         </div>
         {canEdit(p) && pending && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/20 bg-amber-400/[0.07] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border hairline bg-white/[0.03] p-3.5">
             <div>
               <div className="text-[13.5px] font-medium">Planned for</div>
               <div className="text-[12px] text-white/50">Move it to match the paediatrician's appointment</div>
@@ -346,7 +346,7 @@ function VaccineCard() {
       {vax.isLoading ? (
         <Skeleton className="h-48" />
       ) : all.length === 0 ? (
-        <EmptyState icon="💉" title="No vaccine schedule" body={p.window === "child" ? "Load the Indian (IAP) childhood schedule." : "Adult vaccines can be tracked as appointments."}
+        <EmptyState icon={<Syringe size={22} />} title="No vaccine schedule" body={p.window === "child" ? "Load the Indian (IAP) childhood schedule." : "Adult vaccines can be tracked as appointments."}
           action={p.window === "child" && canEdit(p) && <Button onClick={() => seed.mutate()} loading={seed.isPending}>Load IAP schedule</Button>} />
       ) : (
         <div className="space-y-5">
@@ -443,7 +443,7 @@ function CareTeam({ providers, loading }: { providers: Provider[]; loading: bool
         <ul className="space-y-2">
           {providers.map((pr) => (
             <li key={pr.id} className="group flex items-start gap-3 rounded-2xl bg-white/[0.03] p-3.5">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet/15 text-violet"><Stethoscope size={17} /></span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border hairline text-white/50"><Stethoscope size={17} /></span>
               <div className="min-w-0 flex-1">
                 <div className="font-medium">{pr.name}</div>
                 <div className="text-[12.5px] text-white/45">{[pr.specialty, pr.clinic].filter(Boolean).join(" · ")}</div>

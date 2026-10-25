@@ -1,28 +1,29 @@
 import { format, parseISO } from "date-fns";
 import { motion } from "motion/react";
+import { AlertTriangle, Bandage, Bone, Circle, FileText, FlaskConical, HeartPulse, History, type LucideIcon, Pill, Ruler, ScanLine, Sprout, Stethoscope, Syringe, Thermometer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { type TimelineItem, useTimeline } from "../../api/queries3";
 import { Button, cx, EmptyState, Skeleton } from "../../components/app/ui";
 import { firstName } from "../../lib/format";
 import { usePerson } from "./Person";
 
-const STYLE: Record<string, { emoji: string; color: string; label: string; group: string }> = {
-  illness: { emoji: "🤒", color: "#fb7185", label: "Illness", group: "history" },
-  allergy: { emoji: "⚠️", color: "#fdba74", label: "Allergy", group: "history" },
-  condition: { emoji: "🫀", color: "#fb7185", label: "Condition", group: "history" },
-  surgery: { emoji: "🩹", color: "#fb7185", label: "Surgery", group: "history" },
-  injury: { emoji: "🦴", color: "#fb7185", label: "Injury", group: "history" },
-  prescription: { emoji: "💊", color: "#a78bfa", label: "Prescription", group: "medicines" },
-  document_report: { emoji: "🧪", color: "#5eead4", label: "Lab report", group: "reports" },
-  document_scan: { emoji: "🩻", color: "#5eead4", label: "Scan", group: "reports" },
-  document_other: { emoji: "📄", color: "#5eead4", label: "Document", group: "reports" },
-  vaccination: { emoji: "💉", color: "#fdba74", label: "Vaccine", group: "checkups" },
-  symptom: { emoji: "🌡️", color: "#a78bfa", label: "Symptom", group: "history" },
-  puberty: { emoji: "🌱", color: "#5eead4", label: "Milestone", group: "growth" },
-  growth: { emoji: "📏", color: "#5eead4", label: "Growth", group: "growth" },
+const STYLE: Record<string, { Icon: LucideIcon; color: string; label: string; group: string }> = {
+  illness: { Icon: Thermometer, color: "#fb7185", label: "Illness", group: "history" },
+  allergy: { Icon: AlertTriangle, color: "#fdba74", label: "Allergy", group: "history" },
+  condition: { Icon: HeartPulse, color: "#fb7185", label: "Condition", group: "history" },
+  surgery: { Icon: Bandage, color: "#fb7185", label: "Surgery", group: "history" },
+  injury: { Icon: Bone, color: "#fb7185", label: "Injury", group: "history" },
+  prescription: { Icon: Pill, color: "#a78bfa", label: "Prescription", group: "medicines" },
+  document_report: { Icon: FlaskConical, color: "#5eead4", label: "Lab report", group: "reports" },
+  document_scan: { Icon: ScanLine, color: "#5eead4", label: "Scan", group: "reports" },
+  document_other: { Icon: FileText, color: "#5eead4", label: "Document", group: "reports" },
+  vaccination: { Icon: Syringe, color: "#fdba74", label: "Vaccine", group: "checkups" },
+  symptom: { Icon: Thermometer, color: "#a78bfa", label: "Symptom", group: "history" },
+  puberty: { Icon: Sprout, color: "#5eead4", label: "Milestone", group: "growth" },
+  growth: { Icon: Ruler, color: "#5eead4", label: "Growth", group: "growth" },
 };
 const styleOf = (kind: string) =>
-  STYLE[kind] ?? (kind.startsWith("appointment_") ? { emoji: "🩺", color: "#a78bfa", label: "Check-up", group: "checkups" } : { emoji: "•", color: "#ffffff", label: kind, group: "history" });
+  STYLE[kind] ?? (kind.startsWith("appointment_") ? { Icon: Stethoscope, color: "#a78bfa", label: "Check-up", group: "checkups" } : { Icon: Circle, color: "#ffffff", label: kind, group: "history" });
 
 const FILTERS = [
   ["all", "Everything"],
@@ -64,10 +65,10 @@ export default function TimelinePage() {
       {timeline.isLoading ? (
         <div className="space-y-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)}</div>
       ) : months.length === 0 ? (
-        <EmptyState icon="🕰️" title="Nothing here yet" body={`As you add records, reports, check-ups and vaccines, ${firstName(p.display_name)}'s story builds up here.`} />
+        <EmptyState icon={<History size={22} />} title="Nothing here yet" body={`As you add records, reports, check-ups and vaccines, ${firstName(p.display_name)}'s story builds up here.`} />
       ) : (
         <div className="relative">
-          <div className="absolute bottom-0 left-[19px] top-2 w-px bg-gradient-to-b from-violet/50 via-white/10 to-transparent" />
+          <div className="absolute bottom-0 left-[19px] top-2 w-px bg-gradient-to-b from-white/15 via-white/[0.07] to-transparent" />
           {months.map(([month, items]) => (
             <section key={month} className="mb-8">
               <h2 className="sticky top-16 z-10 mb-3 ml-12 inline-block rounded-full bg-ink-950/80 px-3 py-1 text-[12px] font-medium uppercase tracking-[0.16em] text-white/45 backdrop-blur lg:top-4">
@@ -85,16 +86,16 @@ export default function TimelinePage() {
                       transition={{ duration: 0.45, delay: Math.min(i * 0.04, 0.3), ease: [0.16, 1, 0.3, 1] }}
                       className="relative flex gap-4"
                     >
-                      <span className="relative z-[1] grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink-900 text-[17px] ring-1 ring-white/12" style={{ boxShadow: `0 0 22px -6px ${s.color}` }}>
-                        {s.emoji}
+                      <span className="relative z-[1] grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink-950 text-white/55 ring-1 ring-white/10">
+                        <s.Icon size={16} />
                       </span>
-                      <div className="min-w-0 flex-1 rounded-2xl glass px-4 py-3">
+                      <div className="min-w-0 flex-1 rounded-2xl accent-card px-4 py-3">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <span className="font-medium">{it.title}</span>
                           <span className="text-[12px] text-white/40">{format(parseISO(it.on), "d MMM")}</span>
                         </div>
                         <div className="mt-0.5 text-[12.5px]">
-                          <span style={{ color: s.color }}>{s.label}</span>
+                          <span className="text-white/55">{s.label}</span>
                           {it.detail && <span className="text-white/50"> · {it.detail}</span>}
                         </div>
                       </div>

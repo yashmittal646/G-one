@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, Check, FileImage, FileText, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { Camera, Check, FileImage, FileText, LineChart, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { type ChangeEvent, type DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
@@ -190,8 +190,8 @@ function UploadPanel({ onDraft, compact }: { onDraft: (d: PrescriptionDraft) => 
                 <Field label="Date" htmlFor="doc-date"><Input id="doc-date" type="date" max={isoToday()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
               </div>
               <p className="text-[12.5px] text-white/45">
-                {kind === "report" ? "✨ The AI will read every value. You'll check them before they're saved to graphs."
-                  : kind === "prescription" ? "✨ The AI will read the medicines. You'll check them before saving."
+                {kind === "report" ? "The AI will read every value. You'll check them before they're saved to graphs."
+                  : kind === "prescription" ? "The AI will read the medicines. You'll check them before saving."
                   : "Saved to documents (no AI reading for this type)."}
               </p>
               <div className="flex gap-2">
@@ -532,7 +532,7 @@ export default function ReportsPage() {
         {tests.isLoading ? (
           <Skeleton className="h-72" />
         ) : names.length === 0 ? (
-          <EmptyState icon="📈" title="No results yet" body={`Upload ${firstName(p.display_name)}'s lab report above. Each test gets its own graph with the normal range.`} />
+          <EmptyState icon={<LineChart size={22} />} title="No results yet" body={`Upload ${firstName(p.display_name)}'s lab report above. Each test gets its own graph with the normal range.`} />
         ) : (
           <>
             <div className="-mx-1 mb-6 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">

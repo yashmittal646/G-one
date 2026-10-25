@@ -7,24 +7,20 @@ import { LogoMark } from "../../components/Logo";
 import { Avatar, cx, Skeleton } from "../../components/app/ui";
 import { useAuthActions, useSession } from "../../lib/auth";
 import { firstName } from "../../lib/format";
-import { ACCENTS, personAccent } from "../../lib/theme";
+import { ShaderBackground } from "../../components/ShaderBackground";
 import { AddMemberModal } from "./AddMember";
 
 /** Lets any page open the "add a child" dialog. */
 const AddMemberContext = createContext<() => void>(() => {});
 export const useOpenAddMember = () => useContext(AddMemberContext);
 
-/** Living aurora behind the app: blurred colour fields drifting slowly (pure CSS transforms, cheap on the GPU). */
+/** The landing page's aurora shader, dimmed so dense content stays readable - one visual world across the product. */
 function AppBackground() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#07061a]">
-      <div className="absolute -left-48 -top-48 h-[640px] w-[640px] rounded-full bg-violet-600/30 blur-[130px] [animation:drift_26s_ease-in-out_infinite] will-change-transform" />
-      <div className="absolute -right-40 top-[18%] h-[560px] w-[560px] rounded-full bg-cyan-500/20 blur-[130px] [animation:drift_32s_ease-in-out_infinite_reverse] will-change-transform" />
-      <div className="absolute bottom-[-260px] left-[22%] h-[600px] w-[600px] rounded-full bg-fuchsia-600/20 blur-[140px] [animation:drift_38s_ease-in-out_infinite] will-change-transform" />
-      <div className="absolute bottom-[10%] right-[8%] h-[360px] w-[360px] rounded-full bg-amber-400/10 blur-[120px] [animation:drift_30s_ease-in-out_infinite_reverse] will-change-transform" />
-      {/* faint dotted grid gives the glass something to refract */}
-      <div className="absolute inset-0 opacity-[0.35] [background-image:radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
-    </div>
+    <>
+      <ShaderBackground />
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(6,6,12,0.15),rgba(6,6,12,0.72)_60%)]" />
+    </>
   );
 }
 
@@ -53,7 +49,7 @@ export function AppLayout() {
   return (
     <AddMemberContext.Provider value={() => setAdding(true)}>
       <AppBackground />
-      <div className="min-h-svh lg:grid lg:grid-cols-[272px_1fr]">
+      <div className="grain min-h-svh lg:grid lg:grid-cols-[272px_1fr]">
         {/* ---------- Sidebar (desktop) */}
         <aside className="sticky top-0 hidden h-svh flex-col border-r hairline bg-white/[0.015] p-5 backdrop-blur-xl lg:flex">
           <NavLink to="/app" className="flex items-center gap-2.5 px-2 font-semibold">
@@ -64,7 +60,7 @@ export function AppLayout() {
             <SideLink to="/app" end icon={<Home size={18} />}>Home</SideLink>
           </nav>
 
-          <div className="mt-8 px-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/35">Family</div>
+          <div className="label mt-8 px-2">Family</div>
           <div className="mt-2 flex-1 space-y-1 overflow-y-auto">
             {profiles.isLoading && [0, 1].map((i) => <Skeleton key={i} className="h-12" />)}
             {list.map((p) => (
@@ -72,7 +68,7 @@ export function AppLayout() {
                 key={p.id}
                 to={`/app/p/${p.id}`}
                 className={({ isActive }) =>
-                  cx("relative flex items-center gap-3 rounded-2xl px-2.5 py-2 transition-colors", isActive ? "bg-white/[0.08]" : "hover:bg-white/[0.04]")
+                  cx("relative flex items-center gap-3 rounded-2xl px-2.5 py-2 transition-colors", isActive ? "text-white" : "text-white/75 hover:bg-white/[0.035]")
                 }
               >
                 {({ isActive }) => (
@@ -80,11 +76,11 @@ export function AppLayout() {
                     {isActive && (
                       <motion.span
                         layoutId="side-active"
-                        className={cx("absolute left-0 top-2 bottom-2 w-1 rounded-full bg-gradient-to-b", ACCENTS[personAccent(p.id)].tile)}
+                        className="absolute inset-0 rounded-2xl border border-white/[0.08] bg-white/[0.06]"
                         transition={{ type: "spring", stiffness: 500, damping: 40 }}
                       />
                     )}
-                    <Avatar name={p.display_name} emoji={p.avatar} size={36} seed={p.id} glow={isActive} />
+                    <span className="relative"><Avatar name={p.display_name} emoji={p.avatar} size={34} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-medium">{p.role === "self" ? `${firstName(p.display_name)} (you)` : p.display_name}</span>
                       <span className="block text-[12px] text-white/40">{p.age} {p.age === 1 ? "year" : "years"}</span>
@@ -175,10 +171,10 @@ export function FamilyPage() {
   const openAdd = useOpenAddMember();
   return (
     <div>
-      <h1 className="mb-6 text-[28px] font-semibold tracking-tight">Family</h1>
+      <h1 className="mb-6 text-[clamp(1.9rem,4vw,2.6rem)] font-semibold tracking-[-0.035em]">Your <span className="font-serif font-normal italic text-gradient">family</span></h1>
       <div className="space-y-2">
         {profiles.data?.map((p) => (
-          <NavLink key={p.id} to={`/app/p/${p.id}`} className="flex items-center gap-3 rounded-2xl glass p-3.5">
+          <NavLink key={p.id} to={`/app/p/${p.id}`} className="flex items-center gap-3 rounded-2xl accent-card p-3.5 transition-colors hover:bg-white/[0.05]">
             <Avatar name={p.display_name} emoji={p.avatar} seed={p.id} />
             <div className="flex-1">
               <div className="font-medium">{p.display_name}{p.role === "self" && " (you)"}</div>
