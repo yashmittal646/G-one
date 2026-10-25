@@ -162,3 +162,11 @@
   .grain::after { animation: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Printing the doctor-visit brief: only the brief, black on white. */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 32px; background: white; color: black; }
+  .grain::after { display: none; }
+}

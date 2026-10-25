@@ -5467,6 +5467,61 @@
    }
   },
   "/conversations/{conversation_id}": {
+   "patch": {
+    "tags": [
+     "assistant"
+    ],
+    "summary": "Rename Conversation",
+    "operationId": "rename_conversation_conversations__conversation_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "conversation_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Conversation Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConversationPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConversationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
    "delete": {
     "tags": [
      "assistant"
@@ -5749,6 +5804,7 @@
      },
      "title": {
       "type": "string",
+      "maxLength": 200,
       "title": "Title"
      },
      "due_on": {
@@ -5817,6 +5873,7 @@
      },
      "title": {
       "type": "string",
+      "maxLength": 200,
       "title": "Title"
      },
      "due_on": {
@@ -6111,6 +6168,21 @@
     ],
     "title": "ConversationOut"
    },
+   "ConversationPatch": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title"
+    ],
+    "title": "ConversationPatch"
+   },
    "CycleIn": {
     "properties": {
      "start_on": {
@@ -6153,7 +6225,8 @@
      "notes": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -6276,7 +6349,8 @@
      "notes": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -6588,16 +6662,19 @@
     "properties": {
      "name": {
       "type": "string",
+      "maxLength": 120,
       "title": "Name"
      },
      "phone": {
       "type": "string",
+      "maxLength": 30,
       "title": "Phone"
      },
      "relation": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 40
        },
        {
         "type": "null"
@@ -6635,10 +6712,12 @@
     "properties": {
      "relation": {
       "type": "string",
+      "maxLength": 40,
       "title": "Relation"
      },
      "condition": {
       "type": "string",
+      "maxLength": 40,
       "title": "Condition"
      },
      "age_at_diagnosis": {
@@ -6657,7 +6736,8 @@
      "notes": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -6677,10 +6757,12 @@
     "properties": {
      "relation": {
       "type": "string",
+      "maxLength": 40,
       "title": "Relation"
      },
      "condition": {
       "type": "string",
+      "maxLength": 40,
       "title": "Condition"
      },
      "age_at_diagnosis": {
@@ -6699,7 +6781,8 @@
      "notes": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -6857,6 +6940,7 @@
      },
      "relation": {
       "type": "string",
+      "maxLength": 40,
       "title": "Relation",
       "default": "parent"
      }
@@ -6928,6 +7012,7 @@
     "properties": {
      "test_name": {
       "type": "string",
+      "maxLength": 120,
       "title": "Test Name"
      },
      "value": {
@@ -6937,7 +7022,8 @@
      "unit": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 30
        },
        {
         "type": "null"
@@ -6985,6 +7071,7 @@
     "properties": {
      "test_name": {
       "type": "string",
+      "maxLength": 120,
       "title": "Test Name"
      },
      "value": {
@@ -6994,7 +7081,8 @@
      "unit": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 30
        },
        {
         "type": "null"
@@ -7268,12 +7356,14 @@
     "properties": {
      "name": {
       "type": "string",
+      "maxLength": 120,
       "title": "Name"
      },
      "dose": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 60
        },
        {
         "type": "null"
@@ -7312,7 +7402,8 @@
      "instructions": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -7343,12 +7434,14 @@
     "properties": {
      "name": {
       "type": "string",
+      "maxLength": 120,
       "title": "Name"
      },
      "dose": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 60
        },
        {
         "type": "null"
@@ -7387,7 +7480,8 @@
      "instructions": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -7721,7 +7815,8 @@
      "doctor_name": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 120
        },
        {
         "type": "null"
@@ -7737,7 +7832,8 @@
      "diagnosis": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -7787,7 +7883,8 @@
      "doctor_name": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 120
        },
        {
         "type": "null"
@@ -7803,7 +7900,8 @@
      "diagnosis": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -7900,6 +7998,7 @@
     "properties": {
      "display_name": {
       "type": "string",
+      "maxLength": 120,
       "title": "Display Name"
      },
      "dob": {
@@ -8024,7 +8123,8 @@
      "display_name": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 120
        },
        {
         "type": "null"
@@ -8103,12 +8203,14 @@
     "properties": {
      "name": {
       "type": "string",
+      "maxLength": 120,
       "title": "Name"
      },
      "specialty": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 80
        },
        {
         "type": "null"
@@ -8119,7 +8221,8 @@
      "clinic": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 160
        },
        {
         "type": "null"
@@ -8130,7 +8233,8 @@
      "phone": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 30
        },
        {
         "type": "null"
@@ -8141,7 +8245,8 @@
      "address": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 300
        },
        {
         "type": "null"
@@ -8171,12 +8276,14 @@
     "properties": {
      "name": {
       "type": "string",
+      "maxLength": 120,
       "title": "Name"
      },
      "specialty": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 80
        },
        {
         "type": "null"
@@ -8187,7 +8294,8 @@
      "clinic": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 160
        },
        {
         "type": "null"
@@ -8198,7 +8306,8 @@
      "phone": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 30
        },
        {
         "type": "null"
@@ -8209,7 +8318,8 @@
      "address": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 300
        },
        {
         "type": "null"
@@ -8314,6 +8424,7 @@
      },
      "title": {
       "type": "string",
+      "maxLength": 200,
       "title": "Title"
      },
      "started_on": {
@@ -8343,7 +8454,8 @@
      "severity": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 20
        },
        {
         "type": "null"
@@ -8388,6 +8500,7 @@
      },
      "title": {
       "type": "string",
+      "maxLength": 200,
       "title": "Title"
      },
      "started_on": {
@@ -8417,7 +8530,8 @@
      "severity": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 20
        },
        {
         "type": "null"
@@ -8502,6 +8616,7 @@
      },
      "full_name": {
       "type": "string",
+      "maxLength": 120,
       "title": "Full Name"
      },
      "dob": {
@@ -8539,6 +8654,7 @@
     "properties": {
      "symptom": {
       "type": "string",
+      "maxLength": 120,
       "title": "Symptom"
      },
      "severity": {
@@ -8588,6 +8704,7 @@
     "properties": {
      "symptom": {
       "type": "string",
+      "maxLength": 120,
       "title": "Symptom"
      },
      "severity": {
@@ -8903,7 +9020,8 @@
      "notes": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -8962,7 +9080,8 @@
      "notes": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"

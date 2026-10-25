@@ -319,6 +319,10 @@ class ChatMessageOut(ORM):
     created_at: datetime
 
 
+class ConversationPatch(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+
+
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
 

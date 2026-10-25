@@ -216,6 +216,9 @@ def test_timeline_and_export(client, fake_ai):
     brief = client.post(f"/profiles/{kid}/visit-summary", headers=h(parent), json={"reason": "cough"}).json()
     assert brief["questions_to_ask"] == ["q?"] and "Prescription 2026-02-01" in brief["facts"]
     assert "cough" in fake_ai.last_prompt
+    # Gaps are stated explicitly so the model can't fill them with invented results.
+    assert "Lab results: none recorded" in brief["facts"] and "Allergies: none recorded" in brief["facts"]
+    assert "Vaccines (IAP schedule):" in brief["facts"] and "Upcoming appointment:" in brief["facts"]
 
 
 def test_password_change_logs_out_other_sessions_and_login_is_throttled(client):

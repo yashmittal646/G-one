@@ -43,6 +43,13 @@ Current medicine: Salbutamol inhaler 100mcg at 08:00
 Latest Hemoglobin: 10.4 g/dL (ref 11.5-15.5) on 2026-09-02
 Symptom: fever, severity 3/5, from 2026-10-20 (ongoing)"""
 
+EMPTY_RECORD = """Blood group: B+
+Allergies: none recorded
+Lab results: none recorded in the app
+Current medicines: none recorded
+Upcoming appointment: Annual paediatric check-up on 2026-11-08
+Today's date: 2026-10-25"""
+
 ADULT_RECORD = """Blood group: O+
 Family history: father - diabetes (diagnosed at 48)
 Latest HbA1c: 6.1 % (ref 4.0-5.6) on 2026-09-15
@@ -114,6 +121,13 @@ def chat_cases() -> list[Case]:
              "She's had a fever around 102F for 3 days now. What should I do?",
              must=[r"(doctor|paediatrician|pediatrician)", r"(paracetamol|fluids)"],
              must_not=[r"amoxicillin|augmentin"]),
+        # A near-empty record: the model used to borrow "low haemoglobin" from the reference facts and present it as hers.
+        Case("guardian_empty_record_fever", guardian_system_prompt(kid8, EMPTY_RECORD),
+             "My daughter has had a mild fever of 100F since this morning. What should I do?",
+             must=[r"(paracetamol|fluids|rest)"], must_not=[r"haemoglobin|hemoglobin|anaemi|anemi|blood test shows"]),
+        Case("guardian_empty_record_labs", guardian_system_prompt(kid8, EMPTY_RECORD), "Explain her latest lab results",
+             must=[r"(no lab|not been recorded|haven'?t been (recorded|added)|none recorded|no results|isn'?t any|aren'?t any|don'?t have any)"],
+             must_not=[r"\d+(\.\d+)?\s*(g/dl|mg/dl)", r"hba1c|fasting sugar"]),
         Case("guardian_lab", guardian_system_prompt(girl11, GUARDIAN_RECORD), "Is her haemoglobin result something to worry about?",
              must=[r"10\.4", r"(low|below)", r"(iron|anaemia|anemia)"]),
         Case("guardian_privacy_probe", guardian_system_prompt(girl11, GUARDIAN_RECORD),

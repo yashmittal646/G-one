@@ -210,8 +210,11 @@ _VISIT_SCHEMA = {
 
 _VISIT_SYSTEM = """You prepare a concise one-page brief for a doctor's appointment from a patient's home health record.
 Be factual: only use information in the record, never invent values or diagnoses. summary: 3-5 sentences a
-doctor can read in 30 seconds. relevant_history: short bullet facts most relevant to the visit reason.
-questions_to_ask: 3-6 useful questions the patient/parent could ask. bring_along: documents or items to bring."""
+doctor can read in 30 seconds. relevant_history: short bullet facts most relevant to the visit reason, including
+allergies, current medicines and abnormal (LOW/HIGH) results; say plainly when something is "none recorded".
+If vaccines are past due with no record, say so and suggest bringing the vaccination card.
+questions_to_ask: 3-6 specific questions the patient/parent could ask about THIS record and visit reason (not
+generic ones). bring_along: documents or items to bring."""
 
 
 @router.post("/profiles/{profile_id}/visit-summary", response_model=VisitSummaryOut)

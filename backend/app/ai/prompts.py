@@ -10,8 +10,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Appointment,
     CycleEntry,
     FamilyHistory,
+    GrowthEntry,
     LabResult,
     MedicalRecord,
     Medication,
@@ -19,11 +21,14 @@ from app.models import (
     Prescription,
     Profile,
     PubertyEvent,
+    RecordKind,
     SymptomLog,
+    Vaccination,
     VitalReading,
 )
 from app.security import age_on
 from app.services.medications import is_active
+from app.services.schedules import vaccine_status
 from app.services.vitals import UNITS
 
 HELPLINES = (
@@ -81,7 +86,8 @@ _TEEN_FACTS = """
 """
 
 _MED_SAFETY = """
-Medicine safety facts (when asked about doses, give the limit AND the reason):
+General medicine reference (about medicines in general, NOT about this person; when asked about doses, give
+the limit AND the reason):
 - Paracetamol (Dolo, Crocin, Calpol): adults max 1 g per dose (one Dolo 650 is one dose), at least 4-6 hours apart,
   max 4 g in 24 hours (less with liver disease or regular alcohol). The reason: too much paracetamol damages the
   LIVER, often with no early symptoms - a suspected overdose is an emergency (112). Children: dose by weight using
@@ -94,7 +100,7 @@ Medicine safety facts (when asked about doses, give the limit AND the reason):
 - Low haemoglobin (anaemia) in Indian children, teenage girls and women is most often caused by IRON DEFICIENCY
   (low ferritin, low MCV); doctors may check ferritin and suggest iron-rich foods and iron supplements. Do not
   blame unrelated conditions like asthma.
-- Lab ranges: HbA1c below 5.7% normal, 5.7-6.4% prediabetes, 6.5% or more diabetes. Fasting sugar 100-125 mg/dL is
+- Adult lab ranges: HbA1c below 5.7% normal, 5.7-6.4% prediabetes, 6.5% or more diabetes. Fasting sugar 100-125 mg/dL is
   prediabetes. Vitamin D below 20 ng/mL is deficient.
 """
 
@@ -164,6 +170,14 @@ def child_system_prompt(profile: Profile, puberty_started: bool) -> str:
     )
 
 
+def _grounding(name: str) -> str:
+    # Small models borrow examples from the reference facts ("low haemoglobin") and present them as the patient's.
+    return f"""Only state facts about {name} that are in the health record below. If something (a lab result,
+a medicine, a diagnosis) is not in the record, say it has not been recorded in the app - never invent or assume it.
+When the record has nothing on what they ask, say so briefly and suggest what could be checked or added; do not pad
+the answer with reference ranges that don't apply to {name}."""
+
+
 def guardian_system_prompt(child: Profile, health_summary: str) -> str:
     return f"""You are a knowledgeable, supportive paediatric health assistant helping a parent/guardian
 care for their child {child.display_name} ({age_on(child.dob)} years, {child.sex}).
@@ -172,6 +186,7 @@ them prepare questions for the paediatrician. Keep answers under 250 words with 
 for more detail.
 You cannot see the child's private chats, period or mood logs (unless they appear below) and must never guess about
 them - explain kindly that those are private to the child.
+{_grounding(child.display_name)}
 {_COMMON_RULES}
 {_MED_SAFETY}
 Child's health record (from the app; may be incomplete):
@@ -182,7 +197,10 @@ def adult_system_prompt(profile: Profile, health_summary: str) -> str:
     return f"""You are a knowledgeable personal health assistant for {profile.display_name}
 ({age_on(profile.dob)} years, {profile.sex}). Give clear, practical, evidence-based advice on symptoms, lifestyle,
 lab results and preventive check-ups. Explain lab values in plain language and flag what to discuss with a doctor.
+When a result is outside the normal range, finish with practical next steps (diet, activity, sleep or weight where
+relevant, and when to recheck with a doctor).
 Keep answers under 250 words with short bullet points unless they ask for more detail.
+{_grounding(profile.display_name)}
 {_COMMON_RULES}
 {_MED_SAFETY}
 Their health record (from the app; may be incomplete):
@@ -191,14 +209,17 @@ Their health record (from the app; may be incomplete):
 
 def health_summary(db: Session, profile: Profile, include_private: bool = False) -> str:
     """Plain-text record for the AI. Period/mood data only when the reader is the person themselves."""
+    # "none recorded" lines are deliberate: told nothing, small models fill the gap with invented results.
     lines: list[str] = []
-    if profile.blood_group:
-        lines.append(f"Blood group: {profile.blood_group}")
+    today = date.today()
+    lines.append(f"Blood group: {profile.blood_group or 'not recorded'}")
 
     records = db.scalars(
         select(MedicalRecord).where(MedicalRecord.profile_id == profile.id).order_by(MedicalRecord.started_on.desc())
     ).all()
-    for r in records[:20]:
+    allergies = [r.title for r in records if r.kind == RecordKind.allergy]
+    lines.append(f"Allergies: {', '.join(allergies)}" if allergies else "Allergies: none recorded")
+    for r in [r for r in records if r.kind != RecordKind.allergy][:20]:
         when = f" (since {r.started_on})" if r.started_on else ""
         ended = f", resolved {r.ended_on}" if r.ended_on else ""
         lines.append(f"{r.kind}: {r.title}{when}{ended}")
@@ -215,6 +236,8 @@ def health_summary(db: Session, profile: Profile, include_private: bool = False)
         .where(LabResult.profile_id == profile.id, LabResult.confirmed.is_(True))
         .order_by(LabResult.taken_on.desc())
     ).all()
+    if not labs:
+        lines.append("Lab results: none recorded in the app")
     seen: set[str] = set()
     for lab in labs:
         if lab.test_name in seen:
@@ -234,12 +257,29 @@ def health_summary(db: Session, profile: Profile, include_private: bool = False)
     for e in puberty:
         lines.append(f"Puberty milestone: {e.milestone} on {e.occurred_on}")
 
-    today = date.today()
-    meds = db.scalars(select(Medication).where(Medication.profile_id == profile.id)).all()
+    meds = [m for m in db.scalars(select(Medication).where(Medication.profile_id == profile.id)) if is_active(m, today)]
+    if not meds:
+        lines.append("Current medicines: none recorded")
     for m in meds:
-        if is_active(m, today):
-            when = f"at {', '.join(m.times)}" if m.times else "as needed"
-            lines.append(f"Current medicine: {m.name} {m.dose or ''} {when}")
+        when = f"at {', '.join(m.times)}" if m.times else "as needed"
+        lines.append(f"Current medicine: {m.name} {m.dose or ''} {when}")
+
+    lines += _vaccine_lines(db, profile, today)
+
+    for a in db.scalars(
+        select(Appointment)
+        .where(Appointment.profile_id == profile.id, Appointment.status == "upcoming")
+        .order_by(Appointment.due_on)
+        .limit(4)
+    ):
+        lines.append(f"Upcoming appointment: {a.title} on {a.due_on}")
+
+    growth = db.scalars(
+        select(GrowthEntry).where(GrowthEntry.profile_id == profile.id).order_by(GrowthEntry.measured_on.desc()).limit(1)
+    ).first()
+    if growth:
+        sizes = [f"height {growth.height_cm:g} cm" if growth.height_cm else "", f"weight {growth.weight_kg:g} kg" if growth.weight_kg else ""]
+        lines.append(f"Latest growth ({growth.measured_on}): {', '.join(s for s in sizes if s)}")
 
     for f in db.scalars(select(FamilyHistory).where(FamilyHistory.profile_id == profile.id)):
         at = f" (diagnosed at {f.age_at_diagnosis})" if f.age_at_diagnosis else ""
@@ -273,8 +313,31 @@ def health_summary(db: Session, profile: Profile, include_private: bool = False)
         if moods:
             lines.append(f"Average mood last 2 weeks: {sum(m.mood for m in moods) / len(moods):.1f}/5")
 
-    lines.append(f"Today's date: {date.today()}")
-    return "\n".join(lines) if lines else "No records yet."
+    lines.append(f"Today's date: {today}")
+    return "\n".join(lines)
+
+
+def _vaccine_lines(db: Session, profile: Profile, today: date) -> list[str]:
+    vax = db.scalars(select(Vaccination).where(Vaccination.profile_id == profile.id).order_by(Vaccination.due_on)).all()
+    if not vax:
+        return []
+    by: dict[str, list[Vaccination]] = {}
+    for v in vax:
+        by.setdefault(vaccine_status(v, today), []).append(v)
+
+    def names(vs: list[Vaccination], limit: int = 6) -> str:
+        shown = ", ".join(f"{v.vaccine} dose {v.dose} (due {v.due_on})" for v in vs[:limit])
+        return shown + (f" and {len(vs) - limit} more" if len(vs) > limit else "")
+
+    done = len(by.get("given", [])) + len(by.get("done_before", []))
+    out = [f"Vaccines (IAP schedule): {done} of {len(vax)} doses recorded as done"]
+    if by.get("overdue"):
+        out.append(f"Vaccines past due with no record of being given: {names(by['overdue'])}")
+    if by.get("due"):
+        out.append(f"Vaccines due now: {names(by['due'])}")
+    if by.get("upcoming"):
+        out.append(f"Next vaccine: {names(by['upcoming'][:1])}")
+    return out
 
 
 _SAFEGUARDING_STEPS = {

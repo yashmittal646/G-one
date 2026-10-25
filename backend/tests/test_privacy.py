@@ -3,7 +3,7 @@
 import json
 
 from app.models import Profile
-from tests.conftest import add_child, h, signup, years_ago
+from tests.conftest import add_child, child_session, h, signup, years_ago
 
 
 def child_token(client, parent, child_id) -> dict:
@@ -133,3 +133,13 @@ def test_guardian_access_ends_at_18_and_adult_can_reshare(client, db):
     assert r.status_code == 201
     assert client.get(f"/profiles/{kid}/records", headers=h(parent)).status_code == 200
     assert client.post(f"/profiles/{kid}/conversations", headers=h(parent)).status_code == 403
+
+
+def test_conversation_rename_is_owner_only(client, fake_ai):
+    parent = signup(client)
+    kid = add_child(client, parent, 8)
+    conv = client.post(f"/profiles/{kid}/conversations", headers=h(parent)).json()
+    r = client.patch(f"/conversations/{conv['id']}", headers=h(parent), json={"title": "  Fever questions "})
+    assert r.status_code == 200 and r.json()["title"] == "Fever questions"
+    child = child_session(client, parent, kid)
+    assert client.patch(f"/conversations/{conv['id']}", headers=child, json={"title": "x"}).status_code == 404

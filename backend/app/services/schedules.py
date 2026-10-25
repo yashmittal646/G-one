@@ -15,6 +15,19 @@ from app.models import Appointment, AppointmentKind, FamilyHistory, Profile, Vac
 from app.security import add_years, age_on
 
 
+def vaccine_status(v: Vaccination, today: date) -> str:
+    """given | done_before | overdue (more than 30 days late) | due (within 14 days) | upcoming."""
+    if v.given_on:
+        return "given"
+    if v.done_before_joining:
+        return "done_before"
+    if v.due_on < today - timedelta(days=30):
+        return "overdue"
+    if v.due_on <= today + timedelta(days=14):
+        return "due"
+    return "upcoming"
+
+
 def add_months(d: date, months: int) -> date:
     month = d.month - 1 + months
     year, month = d.year + month // 12, month % 12 + 1

@@ -30,7 +30,7 @@ from app.database import SessionLocal
 from app.deps import DB, CurrentActor
 from app.models import ChatMessage, Conversation, Profile, PubertyEvent, SafetyEvent
 from app.permissions import Actor, Role, is_minor, require, resolve_role
-from app.schemas import ChatIn, ChatMessageOut, ConversationOut
+from app.schemas import ChatIn, ChatMessageOut, ConversationOut, ConversationPatch
 from app.security import age_on
 from app.services.medications import allergy_conflicts, recorded_allergies
 
@@ -103,6 +103,14 @@ def get_messages(conversation_id: str, db: DB, actor: CurrentActor):
     return conv.messages
 
 
+@router.patch("/conversations/{conversation_id}", response_model=ConversationOut)
+def rename_conversation(conversation_id: str, body: ConversationPatch, db: DB, actor: CurrentActor):
+    conv, _, _ = _owned_conversation(db, actor, conversation_id)
+    conv.title = body.title.strip()
+    db.commit()
+    return conv
+
+
 @router.delete("/conversations/{conversation_id}", status_code=204)
 def delete_conversation(conversation_id: str, db: DB, actor: CurrentActor):
     conv, _, _ = _owned_conversation(db, actor, conversation_id)
@@ -152,21 +160,32 @@ async def send_message(conversation_id: str, body: ChatIn, db: DB, actor: Curren
     db.add(ChatMessage(conversation_id=conv.id, role="user", content=body.message))
     db.commit()
 
-    async def events():
-        parts: list[str] = []
-        try:
-            async for text in get_provider().stream(system, history, reminder):
-                parts.append(text)
-                yield _sse({"type": "text", "text": text})
-        except AIUnavailable as e:
-            log.error("AI unavailable: %s", e)
-            yield _sse({"type": "error", "message": "The assistant is offline right now. Please try again later."})
+    def save(parts: list[str], stopped: bool) -> None:
         if parts:
             with SessionLocal() as s:
-                s.add(ChatMessage(conversation_id=conv.id, role="assistant", content="".join(parts)))
+                text = "".join(parts) + ("\n\n*(stopped)*" if stopped else "")
+                s.add(ChatMessage(conversation_id=conv.id, role="assistant", content=text))
                 s.commit()
-        safety = {"category": flagged, "helplines": HELPLINES} if flagged else None
-        yield _sse({"type": "done", "safety": safety})
+
+    async def events():
+        parts: list[str] = []
+        finished = False
+        try:
+            try:
+                async for text in get_provider().stream(system, history, reminder):
+                    parts.append(text)
+                    yield _sse({"type": "text", "text": text})
+            except AIUnavailable as e:
+                log.error("AI unavailable: %s", e)
+                yield _sse({"type": "error", "message": "The assistant is offline right now. Please try again later."})
+            finished = True
+            save(parts, stopped=False)
+            safety = {"category": flagged, "helplines": HELPLINES} if flagged else None
+            yield _sse({"type": "done", "safety": safety})
+        finally:
+            # The user pressed Stop (client disconnected): keep what was written so far.
+            if not finished:
+                save(parts, stopped=True)
 
     return StreamingResponse(events(), media_type="text/event-stream")
 

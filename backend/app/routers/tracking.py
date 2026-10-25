@@ -21,7 +21,7 @@ from app.schemas import (
     VaccinationPlanIn,
     VaccinationOut,
 )
-from app.services.schedules import add_months, seed_vaccinations, sync_screening_appointments
+from app.services.schedules import add_months, seed_vaccinations, sync_screening_appointments, vaccine_status
 
 router = APIRouter(prefix="/profiles/{profile_id}", tags=["tracking"])
 
@@ -162,16 +162,7 @@ def sync_appointments(profile_id: str, db: DB, actor: CurrentActor):
 
 def _vaccine_out(v: Vaccination, today: date) -> VaccinationOut:
     out = VaccinationOut.model_validate(v)
-    if v.given_on:
-        out.status = "given"
-    elif v.done_before_joining:
-        out.status = "done_before"
-    elif v.due_on < today - timedelta(days=30):
-        out.status = "overdue"
-    elif v.due_on <= today + timedelta(days=14):
-        out.status = "due"
-    else:
-        out.status = "upcoming"
+    out.status = vaccine_status(v, today)
     return out
 
 

@@ -15,6 +15,7 @@ import { Skeleton } from "./components/app/ui";
 const Landing = lazy(() => import("./pages/Landing"));
 const ReportsPage = lazy(() => import("./pages/app/Reports"));
 const HealthPage = lazy(() => import("./pages/app/Health"));
+const AssistantPage = lazy(() => import("./pages/app/Assistant"));
 
 /** Logged-in visitors skip login/signup and go straight to their space. */
 function GuestOnly({ children }: { children: ReactNode }) {
@@ -64,7 +65,7 @@ export const router = createBrowserRouter([
           { path: "health", element: <Suspense fallback={<Skeleton className="h-96" />}><HealthPage /></Suspense> },
           { path: "schedule", element: <SchedulePage /> },
           { path: "timeline", element: <TimelinePage /> },
-          { path: "assistant", element: <ComingSoon title="AI assistant" phase={4} /> },
+          { path: "assistant", element: <Suspense fallback={<Skeleton className="h-96" />}><AssistantPage /></Suspense> },
           { path: "settings", element: <ComingSoon title="Settings" phase={6} /> },
         ],
       },
