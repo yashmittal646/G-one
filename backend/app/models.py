@@ -76,6 +76,8 @@ class Profile(TimestampMixin, Base):
     sex: Mapped[Sex] = mapped_column(String(10))
     blood_group: Mapped[str | None] = mapped_column(String(5))
     avatar: Mapped[str | None] = mapped_column(String(16))  # an emoji shown on family cards / child window
+    mascot: Mapped[str | None] = mapped_column(String(20))  # the child-window buddy they picked, e.g. "fox"
+    home_language: Mapped[str] = mapped_column(String(5), default="en", server_default="en")  # en|hi|kn|ta|te|mr...
     owner_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), unique=True)
     # [{"name": "Mum", "phone": "+91...", "relation": "mother"}]
     emergency_contacts: Mapped[list[dict]] = mapped_column(JSON, default=list)
@@ -383,6 +385,17 @@ class ModuleProgress(TimestampMixin, Base):
     module_id: Mapped[str] = mapped_column(ForeignKey("content_modules.id", ondelete="CASCADE"))
     status: Mapped[str] = mapped_column(String(20), default="started")  # started|completed
     score: Mapped[int | None]
+
+
+class WordLearned(TimestampMixin, Base):
+    """An English word the child marked as learned (word of the day / word games)."""
+
+    __tablename__ = "words_learned"
+    __table_args__ = (UniqueConstraint("profile_id", "word"),)
+
+    profile_id: Mapped[str] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    word: Mapped[str] = mapped_column(String(40))
+    learned_on: Mapped[date] = mapped_column(Date)
 
 
 # ---------------------------------------------------------------- AI

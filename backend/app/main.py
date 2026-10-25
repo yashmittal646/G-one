@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.database import SessionLocal
 from app.migrate import upgrade_db
-from app.routers import auth, care, chat, home, learning, profiles, records, summary, tracking, wellbeing
+from app.routers import auth, care, chat, home, kid, learning, profiles, records, summary, tracking, wellbeing
 from app.services.content_seed import seed_content
 from app.services.jobs import run_daily
 
@@ -44,7 +44,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for r in (auth, profiles, records, tracking, care, wellbeing, summary, learning, chat, home):
+for r in (auth, profiles, records, tracking, care, wellbeing, summary, learning, chat, home, kid):
     app.include_router(r.router)
 
 

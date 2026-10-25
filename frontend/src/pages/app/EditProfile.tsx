@@ -4,18 +4,22 @@ import { ApiError, type Profile } from "../../api/client";
 import { useUpdateProfile } from "../../api/queries";
 import { Button, cx, Field, Input, Modal, Select } from "../../components/app/ui";
 import { tidyName } from "../../lib/theme";
-import { BLOOD, EMOJIS } from "./AddMember";
+import { useSetPreferences } from "../../api/queries5";
+import { BLOOD, EMOJIS, LANGUAGES } from "./AddMember";
 
 export function EditProfileModal({ p, open, onClose }: { p: Profile; open: boolean; onClose: () => void }) {
   const update = useUpdateProfile(p.id);
   const [name, setName] = useState(p.display_name);
   const [avatar, setAvatar] = useState(p.avatar ?? "");
   const [blood, setBlood] = useState(p.blood_group ?? "");
+  const [lang, setLang] = useState(p.home_language ?? "en");
+  const prefs = useSetPreferences(p.id);
 
   const save = async () => {
     if (!name.trim()) return toast.error("Name can't be empty");
     try {
       await update.mutateAsync({ display_name: tidyName(name), avatar: avatar || null, blood_group: blood || null });
+      if (p.window === "child" && lang !== p.home_language) await prefs.mutateAsync({ home_language: lang });
       toast.success("Profile updated");
       onClose();
     } catch (e) {
@@ -43,9 +47,16 @@ export function EditProfileModal({ p, open, onClose }: { p: Profile; open: boole
             {BLOOD.map((b) => <option key={b}>{b}</option>)}
           </Select>
         </Field>
+        {p.window === "child" && (
+          <Field label="Language spoken at home" htmlFor="ep-lang" hint="Lessons and words in the child window show meanings in this language.">
+            <Select id="ep-lang" value={lang} onChange={(e) => setLang(e.target.value)}>
+              {LANGUAGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </Select>
+          </Field>
+        )}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button loading={update.isPending} onClick={save}>Save</Button>
+          <Button loading={update.isPending || prefs.isPending} onClick={save}>Save</Button>
         </div>
       </div>
     </Modal>

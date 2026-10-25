@@ -5725,6 +5725,208 @@
     }
    }
   },
+  "/profiles/{profile_id}/preferences": {
+   "patch": {
+    "tags": [
+     "child window"
+    ],
+    "summary": "Set Preferences",
+    "description": "The child picks their buddy; the child or a guardian sets the home language.",
+    "operationId": "set_preferences_profiles__profile_id__preferences_patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreferencesIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProfileOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/profiles/{profile_id}/english": {
+   "get": {
+    "tags": [
+     "child window"
+    ],
+    "summary": "English",
+    "operationId": "english_profiles__profile_id__english_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnglishOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/profiles/{profile_id}/english/learned": {
+   "post": {
+    "tags": [
+     "child window"
+    ],
+    "summary": "Learn Word",
+    "operationId": "learn_word_profiles__profile_id__english_learned_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LearnWordIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/exit-kid-mode": {
+   "post": {
+    "tags": [
+     "child window"
+    ],
+    "summary": "Exit Kid Mode",
+    "description": "The grown-up who started a child session types their password to get their own session back.",
+    "operationId": "exit_kid_mode_auth_exit_kid_mode_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExitKidModeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/health": {
    "get": {
     "tags": [
@@ -6708,6 +6910,73 @@
     ],
     "title": "EmergencyLinkOut"
    },
+   "EnglishOut": {
+    "properties": {
+     "home_language": {
+      "type": "string",
+      "title": "Home Language"
+     },
+     "language_name": {
+      "type": "string",
+      "title": "Language Name"
+     },
+     "speech_locale": {
+      "type": "string",
+      "title": "Speech Locale"
+     },
+     "today": {
+      "$ref": "#/components/schemas/WordCard"
+     },
+     "today_learned": {
+      "type": "boolean",
+      "title": "Today Learned"
+     },
+     "learned": {
+      "items": {
+       "$ref": "#/components/schemas/LearnedWord"
+      },
+      "type": "array",
+      "title": "Learned"
+     },
+     "streak": {
+      "type": "integer",
+      "title": "Streak"
+     },
+     "glossary": {
+      "items": {
+       "$ref": "#/components/schemas/WordCard"
+      },
+      "type": "array",
+      "title": "Glossary"
+     }
+    },
+    "type": "object",
+    "required": [
+     "home_language",
+     "language_name",
+     "speech_locale",
+     "today",
+     "today_learned",
+     "learned",
+     "streak",
+     "glossary"
+    ],
+    "title": "EnglishOut"
+   },
+   "ExitKidModeIn": {
+    "properties": {
+     "password": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "password"
+    ],
+    "title": "ExitKidModeIn"
+   },
    "FamilyHistoryIn": {
     "properties": {
      "relation": {
@@ -7251,6 +7520,66 @@
      "flag"
     ],
     "title": "LabSeriesPoint"
+   },
+   "LearnWordIn": {
+    "properties": {
+     "word": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Word"
+     }
+    },
+    "type": "object",
+    "required": [
+     "word"
+    ],
+    "title": "LearnWordIn"
+   },
+   "LearnedWord": {
+    "properties": {
+     "word": {
+      "type": "string",
+      "title": "Word"
+     },
+     "meaning": {
+      "type": "string",
+      "title": "Meaning"
+     },
+     "example": {
+      "type": "string",
+      "title": "Example"
+     },
+     "translation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Translation"
+     },
+     "level": {
+      "type": "integer",
+      "title": "Level"
+     },
+     "learned_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Learned On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "word",
+     "meaning",
+     "example",
+     "translation",
+     "level",
+     "learned_on"
+    ],
+    "title": "LearnedWord"
    },
    "LoginIn": {
     "properties": {
@@ -7799,6 +8128,36 @@
     ],
     "title": "NotificationOut"
    },
+   "PreferencesIn": {
+    "properties": {
+     "mascot": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mascot"
+     },
+     "home_language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(en|hi|kn|ta|te|mr)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Home Language"
+     }
+    },
+    "type": "object",
+    "title": "PreferencesIn"
+   },
    "PrescriptionIn": {
     "properties": {
      "document_id": {
@@ -8032,6 +8391,12 @@
       ],
       "title": "Avatar"
      },
+     "home_language": {
+      "type": "string",
+      "pattern": "^(en|hi|kn|ta|te|mr)$",
+      "title": "Home Language",
+      "default": "en"
+     },
      "vaccines_up_to_date": {
       "type": "boolean",
       "title": "Vaccines Up To Date",
@@ -8085,6 +8450,22 @@
        }
       ],
       "title": "Avatar"
+     },
+     "mascot": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mascot"
+     },
+     "home_language": {
+      "type": "string",
+      "title": "Home Language",
+      "default": "en"
      },
      "age": {
       "type": "integer",
@@ -9118,6 +9499,46 @@
      "id"
     ],
     "title": "VitalOut"
+   },
+   "WordCard": {
+    "properties": {
+     "word": {
+      "type": "string",
+      "title": "Word"
+     },
+     "meaning": {
+      "type": "string",
+      "title": "Meaning"
+     },
+     "example": {
+      "type": "string",
+      "title": "Example"
+     },
+     "translation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Translation"
+     },
+     "level": {
+      "type": "integer",
+      "title": "Level"
+     }
+    },
+    "type": "object",
+    "required": [
+     "word",
+     "meaning",
+     "example",
+     "translation",
+     "level"
+    ],
+    "title": "WordCard"
    }
   },
   "securitySchemes": {

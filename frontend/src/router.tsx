@@ -3,6 +3,8 @@ import { createBrowserRouter, Navigate } from "react-router";
 import { homeFor, useSession } from "./lib/auth";
 import { ClaimPage, LoginPage, SignupPage } from "./pages/auth/AuthPages";
 import { AppLayout, FamilyPage } from "./pages/app/AppLayout";
+import KidHome from "./pages/kid/KidHome";
+import { KidLayout } from "./pages/kid/KidLayout";
 import HomePage from "./pages/app/Home";
 import MedicinesPage from "./pages/app/Medicines";
 import { ComingSoon, PersonLayout, PersonOverview } from "./pages/app/Person";
@@ -16,23 +18,16 @@ const Landing = lazy(() => import("./pages/Landing"));
 const ReportsPage = lazy(() => import("./pages/app/Reports"));
 const HealthPage = lazy(() => import("./pages/app/Health"));
 const AssistantPage = lazy(() => import("./pages/app/Assistant"));
+const KidLearn = lazy(() => import("./pages/kid/Learn"));
+const KidLesson = lazy(() => import("./pages/kid/Learn").then((m) => ({ default: m.LessonPage })));
+const KidWords = lazy(() => import("./pages/kid/Words"));
+const KidChat = lazy(() => import("./pages/kid/KidChat"));
+const KidMe = lazy(() => import("./pages/kid/Me"));
 
 /** Logged-in visitors skip login/signup and go straight to their space. */
 function GuestOnly({ children }: { children: ReactNode }) {
   const session = useSession();
   return session ? <Navigate to={homeFor(session)} replace /> : children;
-}
-
-function KidPlaceholder() {
-  return (
-    <div className="grid min-h-svh place-items-center bg-[linear-gradient(160deg,#ffe8cc,#ffd1dc_60%,#e9d5ff)] p-6 text-center text-[#3b1d3a]">
-      <div>
-        <div className="text-6xl">🦊</div>
-        <h1 className="mt-4 text-2xl font-bold">The child window is coming soon!</h1>
-        <p className="mt-2 opacity-70">Being built in phase 5.</p>
-      </div>
-    </div>
-  );
 }
 
 export const router = createBrowserRouter([
@@ -47,7 +42,19 @@ export const router = createBrowserRouter([
   { path: "/login", element: <GuestOnly><LoginPage /></GuestOnly> },
   { path: "/signup", element: <GuestOnly><SignupPage /></GuestOnly> },
   { path: "/claim", element: <GuestOnly><ClaimPage /></GuestOnly> },
-  { path: "/kid/*", element: <KidPlaceholder /> },
+  {
+    path: "/kid",
+    element: <KidLayout />,
+    children: [
+      { index: true, element: <KidHome /> },
+      { path: "learn", element: <Suspense fallback={null}><KidLearn /></Suspense> },
+      { path: "learn/:slug", element: <Suspense fallback={null}><KidLesson /></Suspense> },
+      { path: "words", element: <Suspense fallback={null}><KidWords /></Suspense> },
+      { path: "buddy", element: <Suspense fallback={null}><KidChat /></Suspense> },
+      { path: "me", element: <Suspense fallback={null}><KidMe /></Suspense> },
+      { path: "*", element: <Navigate to="/kid" replace /> },
+    ],
+  },
   {
     path: "/app",
     element: <AppLayout />,

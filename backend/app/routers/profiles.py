@@ -34,6 +34,8 @@ def to_out(profile: Profile, role: Role) -> ProfileOut:
         sex=profile.sex,
         blood_group=profile.blood_group,
         avatar=profile.avatar,
+        mascot=profile.mascot,
+        home_language=profile.home_language or "en",
         age=age_on(profile.dob),
         role=role.value,
         window="child" if is_minor(profile) else "adult",

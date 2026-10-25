@@ -63,6 +63,7 @@ class ProfileIn(BaseModel):
     sex: Sex
     blood_group: str | None = None
     avatar: str | None = Field(default=None, max_length=16)  # an emoji, e.g. "🦊"
+    home_language: str = Field(default="en", pattern="^(en|hi|kn|ta|te|mr)$")  # helps them learn English
     # For a child added after birth: treat doses due before today as already done (date unknown).
     vaccines_up_to_date: bool = True
 
@@ -97,6 +98,8 @@ class ProfileOut(ORM):
     sex: Sex
     blood_group: str | None
     avatar: str | None
+    mascot: str | None = None
+    home_language: str = "en"
     age: int
     role: str  # caller's role on this profile
     window: str  # "child" | "adult" - which UI to render
@@ -295,6 +298,42 @@ class ModuleSummaryOut(BaseModel):
     title: str
     topic: str
     status: str
+
+
+class PreferencesIn(BaseModel):
+    mascot: str | None = Field(default=None, max_length=20)
+    home_language: str | None = Field(default=None, pattern="^(en|hi|kn|ta|te|mr)$")
+
+
+class WordCard(BaseModel):
+    word: str
+    meaning: str
+    example: str
+    translation: str | None
+    level: int
+
+
+class LearnedWord(WordCard):
+    learned_on: date
+
+
+class EnglishOut(BaseModel):
+    home_language: str
+    language_name: str
+    speech_locale: str
+    today: WordCard
+    today_learned: bool
+    learned: list[LearnedWord]
+    streak: int
+    glossary: list[WordCard]
+
+
+class LearnWordIn(BaseModel):
+    word: str = Field(max_length=40)
+
+
+class ExitKidModeIn(BaseModel):
+    password: str = Field(max_length=200)
 
 
 class ProgressIn(BaseModel):

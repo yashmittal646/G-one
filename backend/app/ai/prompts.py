@@ -28,6 +28,7 @@ from app.models import (
 )
 from app.security import age_on
 from app.services.medications import is_active
+from app.services.english import LANGUAGES
 from app.services.schedules import vaccine_status
 from app.services.vitals import UNITS
 
@@ -144,22 +145,53 @@ def _band(age: int) -> tuple[str, int]:
     return next((s, w) for lo, hi, s, w in _CHILD_BANDS if lo <= min(age, 17) <= hi)
 
 
-def child_system_prompt(profile: Profile, puberty_started: bool) -> str:
+# Broad on purpose: a false match only means the body facts are included, as they always used to be.
+_BODY_TOPIC = re.compile(
+    r"\b(private|vulva|vagina|penis|testic\w*|scrotum|labia|clitoris|pee|wee|poo|poop|urine|urethra|bum|bottom|butt|"
+    r"anus|periods?|puberty|breasts?|boobs?|chest|nipples?|body|bodies|bab(y|ies)|born|pregnan\w*|sex\w*|touch\w*|"
+    r"underwear|pants|knickers|hair\w*|pimples?|spots?|wet|erections?|voice|grow\w*|changes?|changing|girls?|boys?|"
+    r"hormones?|discharge|itch\w*|smell\w*|bath|shower|toilet|naked|consent|kiss\w*|hugs?|secrets?)\b",
+    re.I,
+)
+
+
+def mentions_body(text: str) -> bool:
+    return bool(_BODY_TOPIC.search(text))
+
+
+def child_system_prompt(profile: Profile, puberty_started: bool, topic: str | None = None) -> str:
+    """`topic`: the child's recent messages. Body/puberty facts are left out when it's clearly about something
+    else - a 4B model otherwise works anatomy into answers about germs or sleep."""
     age = age_on(profile.dob)
     style, limit = _band(age)
-    baby = next(text for min_age, text in reversed(_BABY_FACTS) if age >= min_age)
-    facts = [_BODY_FACTS, f"- Where babies come from (explain at this level): {baby}"]
-    if age >= 8:
-        facts.append(_PUBERTY_FACTS)
-    if age >= 14:
-        facts.append(_TEEN_FACTS)
+    if topic is None or mentions_body(topic):
+        baby = next(text for min_age, text in reversed(_BABY_FACTS) if age >= min_age)
+        facts = [_BODY_FACTS, f"- Where babies come from (explain at this level): {baby}"]
+        if age >= 8:
+            facts.append(_PUBERTY_FACTS)
+        if age >= 14:
+            facts.append(_TEEN_FACTS)
+        else:
+            facts.append("- Do not describe sexual activity; for detailed questions suggest asking a parent or trusted adult.")
     else:
-        facts.append("- Do not describe sexual activity; for detailed questions suggest asking a parent or trusted adult.")
+        facts = ["- This question is not about private parts or growing up: do not mention private parts, puberty or babies."]
     puberty = "(Background only - never mention it: puberty has started.)" if puberty_started else ""
+    extras = []
+    if profile.mascot and age < 13:
+        extras.append(f"They picked a {profile.mascot} as their buddy, so you are their friendly {profile.mascot}.")
+    lang = profile.home_language or "en"
+    if lang != "en":
+        # The app shows translations of known words itself; a 4B model writes Indic scripts badly.
+        extras.append(
+            f"They speak {LANGUAGES.get(lang, 'another language')} at home and are learning English. Use short, clear "
+            "English sentences and common words. If you must use a harder word, explain it in simple English right "
+            "after it. Write only in English."
+        )
     return "\n".join(
         [
             style.format(age=age),
             f"Their name is {profile.display_name}. Sex: {profile.sex}. {puberty}",
+            *extras,
             f"Keep every answer under {limit} words unless they ask for more. End with at most one short question.",
             _COMMON_RULES,
             "Reference facts. Use only the ones that answer the question, in your own simple words - never paste "

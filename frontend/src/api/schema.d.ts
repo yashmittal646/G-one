@@ -1472,6 +1472,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profiles/{profile_id}/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Preferences
+         * @description The child picks their buddy; the child or a guardian sets the home language.
+         */
+        patch: operations["set_preferences_profiles__profile_id__preferences_patch"];
+        trace?: never;
+    };
+    "/profiles/{profile_id}/english": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** English */
+        get: operations["english_profiles__profile_id__english_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/profiles/{profile_id}/english/learned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Learn Word */
+        post: operations["learn_word_profiles__profile_id__english_learned_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/exit-kid-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exit Kid Mode
+         * @description The grown-up who started a child session types their password to get their own session back.
+         */
+        post: operations["exit_kid_mode_auth_exit_kid_mode_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1824,6 +1898,29 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** EnglishOut */
+        EnglishOut: {
+            /** Home Language */
+            home_language: string;
+            /** Language Name */
+            language_name: string;
+            /** Speech Locale */
+            speech_locale: string;
+            today: components["schemas"]["WordCard"];
+            /** Today Learned */
+            today_learned: boolean;
+            /** Learned */
+            learned: components["schemas"]["LearnedWord"][];
+            /** Streak */
+            streak: number;
+            /** Glossary */
+            glossary: components["schemas"]["WordCard"][];
+        };
+        /** ExitKidModeIn */
+        ExitKidModeIn: {
+            /** Password */
+            password: string;
+        };
         /** FamilyHistoryIn */
         FamilyHistoryIn: {
             /** Relation */
@@ -1989,6 +2086,29 @@ export interface components {
             value: number;
             /** Flag */
             flag: string | null;
+        };
+        /** LearnWordIn */
+        LearnWordIn: {
+            /** Word */
+            word: string;
+        };
+        /** LearnedWord */
+        LearnedWord: {
+            /** Word */
+            word: string;
+            /** Meaning */
+            meaning: string;
+            /** Example */
+            example: string;
+            /** Translation */
+            translation: string | null;
+            /** Level */
+            level: number;
+            /**
+             * Learned On
+             * Format: date
+             */
+            learned_on: string;
         };
         /** LoginIn */
         LoginIn: {
@@ -2180,6 +2300,13 @@ export interface components {
              */
             created_at: string;
         };
+        /** PreferencesIn */
+        PreferencesIn: {
+            /** Mascot */
+            mascot?: string | null;
+            /** Home Language */
+            home_language?: string | null;
+        };
         /** PrescriptionIn */
         PrescriptionIn: {
             /** Document Id */
@@ -2258,6 +2385,11 @@ export interface components {
             /** Avatar */
             avatar?: string | null;
             /**
+             * Home Language
+             * @default en
+             */
+            home_language: string;
+            /**
              * Vaccines Up To Date
              * @default true
              */
@@ -2279,6 +2411,13 @@ export interface components {
             blood_group: string | null;
             /** Avatar */
             avatar: string | null;
+            /** Mascot */
+            mascot?: string | null;
+            /**
+             * Home Language
+             * @default en
+             */
+            home_language: string;
             /** Age */
             age: number;
             /** Role */
@@ -2612,6 +2751,19 @@ export interface components {
              * @default
              */
             unit: string;
+        };
+        /** WordCard */
+        WordCard: {
+            /** Word */
+            word: string;
+            /** Meaning */
+            meaning: string;
+            /** Example */
+            example: string;
+            /** Translation */
+            translation: string | null;
+            /** Level */
+            level: number;
         };
     };
     responses: never;
@@ -6065,6 +6217,138 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_preferences_profiles__profile_id__preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    english_profiles__profile_id__english_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnglishOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learn_word_profiles__profile_id__english_learned_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LearnWordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exit_kid_mode_auth_exit_kid_mode_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExitKidModeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
+                };
             };
             /** @description Validation Error */
             422: {

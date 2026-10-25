@@ -10,8 +10,17 @@ import { tidyName } from "../../lib/theme";
 
 export const EMOJIS = ["🦊", "🐼", "🦁", "🐯", "🐨", "🐸", "🦄", "🐬", "🦋", "🐣", "🌻", "🌈", "⭐", "🚀", "⚽", "🎨"];
 export const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+/** Home languages we have English-learning help for (translations of lesson and word-of-the-day words). */
+export const LANGUAGES = [
+  ["en", "English"],
+  ["hi", "Hindi · हिन्दी"],
+  ["kn", "Kannada · ಕನ್ನಡ"],
+  ["ta", "Tamil · தமிழ்"],
+  ["te", "Telugu · తెలుగు"],
+  ["mr", "Marathi · मराठी"],
+] as const;
 
-type Form = { display_name: string; dob: string; sex?: "female" | "male" | "other"; blood_group: string; avatar: string; vaccines_up_to_date: boolean };
+type Form = { display_name: string; dob: string; sex?: "female" | "male" | "other"; blood_group: string; avatar: string; home_language: string; vaccines_up_to_date: boolean };
 
 /** Older than ~2 months: some vaccines are already in the past, so ask whether they were given. */
 const hasPastVaccines = (dob: string) => !!dob && Date.now() - new Date(dob).getTime() > 60 * 864e5;
@@ -21,7 +30,7 @@ export function AddMemberModal({ open, onClose }: { open: boolean; onClose: () =
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, watch, setValue, formState, reset } = useForm<Form>({
-    defaultValues: { avatar: "🦊", blood_group: "", vaccines_up_to_date: true },
+    defaultValues: { avatar: "🦊", blood_group: "", home_language: "en", vaccines_up_to_date: true },
   });
   const sex = watch("sex");
   const avatar = watch("avatar");
@@ -86,6 +95,11 @@ export function AddMemberModal({ open, onClose }: { open: boolean; onClose: () =
             </Select>
           </Field>
         </div>
+        <Field label="Language spoken at home" htmlFor="m-lang" hint="If it isn't English, the child window helps them learn English with meanings in this language.">
+          <Select id="m-lang" {...register("home_language")}>
+            {LANGUAGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </Select>
+        </Field>
         <Field label="Sex">
           <Segmented name="m-sex" value={sex} onChange={(v) => setValue("sex", v)}
             options={[{ value: "female", label: "Girl" }, { value: "male", label: "Boy" }, { value: "other", label: "Other" }]} />

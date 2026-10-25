@@ -170,3 +170,84 @@
   .print-area { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 32px; background: white; color: black; }
   .grain::after { display: none; }
 }
+
+/* ---------------------------------------------------------------- child window
+   Little ones (under 13): warm and light, like the landing page's mock-up. Teens: the calm dark app look. */
+.kid-little {
+  --k-text: #3b1d3a;
+  --k-muted: rgb(59 29 58 / 0.62);
+  --k-faint: rgb(59 29 58 / 0.42);
+  --k-card: rgb(255 255 255 / 0.74);
+  --k-solid: #fffaf6;
+  --k-border: rgb(255 255 255 / 0.9);
+  --k-soft: rgb(255 241 230 / 0.9);
+  --k-line: rgb(59 29 58 / 0.08);
+  --k-accent: #c2410c;
+  --k-from: #fb923c;
+  --k-to: #f472b6;
+  --k-good: #047857;
+  --k-good-bg: #d1fae5;
+  --k-btn-bg: #3b1d3a;
+  --k-btn-text: #fff;
+  --k-shadow: 0 12px 32px -16px rgb(190 90 60 / 0.35);
+  color: var(--k-text);
+}
+/* A fixed layer rather than background-attachment: fixed, which iOS Safari ignores. */
+.kid-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 15% 0%, #ffd8a8, transparent 45%),
+    radial-gradient(circle at 95% 20%, #ffb3c7, transparent 40%),
+    linear-gradient(165deg, #ffe8cc, #ffd1dc 55%, #e9d5ff);
+}
+.kid-teen {
+  --k-text: #ecebf7;
+  --k-muted: rgb(255 255 255 / 0.55);
+  --k-faint: rgb(255 255 255 / 0.35);
+  --k-card: rgb(255 255 255 / 0.045);
+  --k-solid: #12121f;
+  --k-border: rgb(255 255 255 / 0.08);
+  --k-soft: rgb(255 255 255 / 0.055);
+  --k-line: rgb(255 255 255 / 0.07);
+  --k-accent: #a78bfa;
+  --k-from: #5eead4;
+  --k-to: #a78bfa;
+  --k-good: #5eead4;
+  --k-good-bg: rgb(94 234 212 / 0.14);
+  --k-btn-bg: #fff;
+  --k-btn-text: #06060c;
+  --k-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 60px -32px rgb(0 0 0 / 0.7);
+  color: var(--k-text);
+}
+@layer utilities {
+  .k-card {
+    background: var(--k-card);
+    border: 1px solid var(--k-border);
+    box-shadow: var(--k-shadow);
+    backdrop-filter: blur(16px) saturate(130%);
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
+  }
+  .k-solid { background: var(--k-solid); }
+  .k-soft { background: var(--k-soft); }
+  .k-muted { color: var(--k-muted); }
+  .k-faint { color: var(--k-faint); }
+  .k-accent { color: var(--k-accent); }
+  .k-good { color: var(--k-good); }
+  .k-good-bg { background: var(--k-good-bg); }
+  .k-line { border-color: var(--k-line); }
+  .k-grad { background-image: linear-gradient(90deg, var(--k-from), var(--k-to)); }
+  .k-btn { background: var(--k-btn-bg); color: var(--k-btn-text); }
+  .k-gloss {
+    text-decoration: underline dotted;
+    text-decoration-color: color-mix(in oklab, var(--k-accent) 70%, transparent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    border-radius: 4px;
+  }
+  .k-gloss:hover, .k-gloss:focus-visible { background: color-mix(in oklab, var(--k-accent) 14%, transparent); outline: none; }
+  .k-reading { background: color-mix(in oklab, var(--k-from) 35%, transparent); border-radius: 4px; }
+}

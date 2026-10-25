@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   Activity,
   AlertTriangle,
+  Baby,
   Bot,
   CalendarCheck,
   CalendarCheck2,
@@ -11,10 +12,13 @@ import {
   Construction,
   Droplet,
   Eye,
+  EyeOff,
   FileUp,
   FlaskConical,
   History,
+  KeyRound,
   LayoutGrid,
+  Lock,
   Pill,
   Pencil,
   Pin,
@@ -30,7 +34,8 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
-import { Link, NavLink, Outlet, useOutletContext, useParams } from "react-router";
+import { format, parseISO } from "date-fns";
+import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
 import { toast } from "sonner";
 import type { Profile } from "../../api/client";
 import {
@@ -45,8 +50,10 @@ import {
   useVaccinations,
 } from "../../api/queries";
 import { useCatchUpVaccines, usePlanVaccine, useUpdateAppointment } from "../../api/queries3";
+import { useClaimCode, useStartKidMode } from "../../api/queries5";
+import { useAuthActions } from "../../lib/auth";
 import { AccentCard, CardEmpty, DateChip, ProgressBar, ProgressRing, relativeHint, SectionTitle } from "../../components/app/fancy";
-import { Avatar, Badge, Button, cx, EmptyState, Skeleton } from "../../components/app/ui";
+import { Avatar, Badge, Button, cx, EmptyState, Modal, Skeleton } from "../../components/app/ui";
 import { firstName, isoToday, shortDate, slotLabel } from "../../lib/format";
 import { EditProfileModal } from "./EditProfile";
 
@@ -117,6 +124,7 @@ function Hero({ p }: { p: Profile }) {
 
       {canEdit(p) && (
         <div className="mt-6 flex flex-wrap gap-2">
+          {p.role === "guardian" && p.window === "child" && <ChildAccess p={p} />}
           {actions.map(([to, label, icon], i) => (
             <motion.div key={to} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.05, ease: EASE, duration: 0.6 }}>
               <Link to={to} className={cx(
@@ -132,6 +140,65 @@ function Hero({ p }: { p: Profile }) {
       )}
       <EditProfileModal key={p.id + String(editing)} p={p} open={editing} onClose={() => setEditing(false)} />
     </motion.header>
+  );
+}
+
+/** Under 14: hand the device over in kid mode. 14-17 without a login: a one-time code to create their own. */
+function ChildAccess({ p }: { p: Profile }) {
+  const startKid = useStartKidMode(p.id);
+  const claim = useClaimCode(p.id);
+  const { signIn } = useAuthActions();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const name = firstName(p.display_name);
+  const under14 = p.age < 14;
+  if (!under14 && p.has_own_login) return null;
+
+  const pill = "inline-flex h-10 items-center gap-2 rounded-full border border-teal/30 bg-teal/[0.06] px-4 text-[13.5px] font-medium text-teal transition-colors hover:bg-teal/[0.12]";
+  return (
+    <>
+      <motion.button initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, ease: EASE, duration: 0.6 }}
+        onClick={() => setOpen(true)} className={pill}>
+        {under14 ? <><Baby size={15} /> Kid mode</> : <><KeyRound size={15} /> Own login</>}
+      </motion.button>
+      <Modal open={open} onClose={() => setOpen(false)} title={under14 ? `Hand the device to ${name}` : `${name}'s own login`}>
+        {under14 ? (
+          <div className="space-y-5">
+            <p className="text-[14.5px] leading-relaxed text-white/60">
+              Opens {name}'s child window on this device: lessons, word of the day, medicines to tick off, and a private chat with their buddy.
+            </p>
+            <ul className="space-y-2 text-[14px] text-white/70">
+              <li className="flex gap-2.5"><Lock size={15} className="mt-0.5 shrink-0 text-white/40" /> To come back, you'll need your Lifelong password.</li>
+              <li className="flex gap-2.5"><EyeOff size={15} className="mt-0.5 shrink-0 text-white/40" /> {name}'s chats stay private, even from you.</li>
+            </ul>
+            {startKid.isError && <p role="alert" className="text-[13.5px] text-rose">{startKid.error.message}</p>}
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button loading={startKid.isPending} icon={<Baby size={16} />}
+                onClick={() => startKid.mutate(undefined, { onSuccess: ({ access_token }) => { signIn(access_token); navigate("/kid", { replace: true }); } })}>
+                Start kid mode
+              </Button>
+            </div>
+          </div>
+        ) : claim.data ? (
+          <div className="space-y-5">
+            <p className="text-[14.5px] leading-relaxed text-white/60">Give {name} this code. On the login page they tap <span className="text-white">"Set up your login"</span> and choose their own email and password.</p>
+            <div className="rounded-2xl border hairline bg-white/[0.04] py-5 text-center font-mono text-[30px] font-semibold tracking-[0.2em]">{claim.data.code}</div>
+            <p className="text-[13px] text-white/45">Works once, until {format(parseISO(claim.data.expires_at), "d MMM")}. After that, their chats, moods and periods are private to them; you keep seeing medicines, check-ups and reports until they turn 18.</p>
+            <div className="flex justify-end"><Button onClick={() => setOpen(false)}>Done</Button></div>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <p className="text-[14.5px] leading-relaxed text-white/60">At 14, {name} can have their own private login. You'll get a one-time code to give them.</p>
+            {claim.isError && <p role="alert" className="text-[13.5px] text-rose">{claim.error.message}</p>}
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button loading={claim.isPending} icon={<KeyRound size={16} />} onClick={() => claim.mutate()}>Create code</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </>
   );
 }
 

@@ -118,12 +118,12 @@ def delete_conversation(conversation_id: str, db: DB, actor: CurrentActor):
     db.commit()
 
 
-def _system_prompt(db: Session, conv: Conversation, profile: Profile) -> str:
+def _system_prompt(db: Session, conv: Conversation, profile: Profile, topic: str = "") -> str:
     if conv.persona == "child":
         puberty_started = bool(
             db.scalar(select(PubertyEvent.id).where(PubertyEvent.profile_id == profile.id, PubertyEvent.milestone == "onset"))
         )
-        prompt = child_system_prompt(profile, puberty_started)
+        prompt = child_system_prompt(profile, puberty_started, topic)
         if age_on(profile.dob) >= settings.self_login_age:
             # Teens get answers grounded in their own record (only they can see this chat).
             prompt += "\n\nTheir health record (from the app):\n" + health_summary(db, profile, include_private=True)
@@ -142,14 +142,18 @@ async def send_message(conversation_id: str, body: ChatIn, db: DB, actor: Curren
     """Stream the reply as SSE: {"type":"text","text":...}* then {"type":"done", "safety": {...}|null}."""
     conv, profile, _ = _owned_conversation(db, actor, conversation_id)
 
-    system = _system_prompt(db, conv, profile)
     flagged = reminder = None
     if conv.persona == "child":
         flagged = await screen_child_message(body.message, age_on(profile.dob))
         if flagged:
             db.add(SafetyEvent(profile_id=profile.id, conversation_id=conv.id, category=flagged))
         reminder = child_turn_reminder(profile, flagged, body.message)
+        # Recent questions too, so a follow-up ("what about girls?") keeps the body facts.
+        recent = [m.content for m in conv.messages if m.role == "user"][-3:]
+        topic = "\n".join([*recent, body.message]) if not flagged else "private parts"  # safeguarding: always include
+        system = _system_prompt(db, conv, profile, topic)
     else:
+        system = _system_prompt(db, conv, profile)
         # Deterministic allergy check on medicines named in the question (e.g. Augmentin vs penicillin allergy).
         reminder = care_turn_reminder(allergy_conflicts(recorded_allergies(db, profile.id), [body.message]))
 

@@ -15,7 +15,7 @@ export const keys = {
   allergies: (id: string) => ["p", id, "allergies"] as const,
 };
 
-export const useMe = () => useQuery({ queryKey: keys.me, queryFn: () => call(api.GET("/auth/me")) });
+export const useMe = (enabled = true) => useQuery({ queryKey: keys.me, queryFn: () => call(api.GET("/auth/me")), enabled });
 export const useProfiles = () => useQuery({ queryKey: keys.profiles, queryFn: () => call(api.GET("/profiles")) });
 export const useDashboard = () => useQuery({ queryKey: keys.dashboard, queryFn: () => call(api.GET("/dashboard")) });
 
