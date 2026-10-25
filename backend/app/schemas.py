@@ -16,7 +16,7 @@ class ORM(BaseModel):
 class SignupIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
-    full_name: str
+    full_name: str = Field(max_length=120)
     # Optional: create the user's own (adult) health profile at signup.
     dob: date | None = None
     sex: Sex | None = None
@@ -58,7 +58,7 @@ class DeleteAccountIn(BaseModel):
 
 
 class ProfileIn(BaseModel):
-    display_name: str
+    display_name: str = Field(max_length=120)
     dob: date
     sex: Sex
     blood_group: str | None = None
@@ -68,13 +68,13 @@ class ProfileIn(BaseModel):
 
 
 class EmergencyContact(BaseModel):
-    name: str
-    phone: str
-    relation: str | None = None
+    name: str = Field(max_length=120)
+    phone: str = Field(max_length=30)
+    relation: str | None = Field(default=None, max_length=40)
 
 
 class ProfileUpdate(BaseModel):
-    display_name: str | None = None
+    display_name: str | None = Field(default=None, max_length=120)
     blood_group: str | None = Field(default=None, pattern="^(A|B|AB|O)[+-]$")
     avatar: str | None = Field(default=None, max_length=16)
     emergency_contacts: list[EmergencyContact] | None = None
@@ -105,7 +105,7 @@ class ProfileOut(ORM):
 
 class GuardianInviteIn(BaseModel):
     email: EmailStr
-    relation: str = "parent"
+    relation: str = Field(default="parent", max_length=40)
 
 
 class GuardianOut(BaseModel):
@@ -130,10 +130,10 @@ class ClaimCodeOut(BaseModel):
 
 class RecordIn(BaseModel):
     kind: RecordKind
-    title: str
+    title: str = Field(max_length=200)
     started_on: date | None = None
     ended_on: date | None = None
-    severity: str | None = None
+    severity: str | None = Field(default=None, max_length=20)
     notes: str | None = None
 
 
@@ -162,9 +162,9 @@ class Medication(BaseModel):
 
 class PrescriptionIn(BaseModel):
     document_id: str | None = None
-    doctor_name: str | None = None
+    doctor_name: str | None = Field(default=None, max_length=120)
     prescribed_on: date
-    diagnosis: str | None = None
+    diagnosis: str | None = Field(default=None, max_length=255)
     medications: list[Medication] = []
     notes: str | None = None
 
@@ -175,9 +175,9 @@ class PrescriptionOut(ORM, PrescriptionIn):
 
 
 class LabIn(BaseModel):
-    test_name: str
+    test_name: str = Field(max_length=120)
     value: float
-    unit: str | None = None
+    unit: str | None = Field(default=None, max_length=30)
     ref_low: float | None = None
     ref_high: float | None = None
     taken_on: date
@@ -239,7 +239,7 @@ class PubertyOut(ORM, PubertyIn):
 
 class AppointmentIn(BaseModel):
     kind: AppointmentKind
-    title: str
+    title: str = Field(max_length=200)
     due_on: date
     recurrence_months: int | None = None
     provider_id: str | None = None
@@ -352,11 +352,11 @@ class NotificationOut(ORM):
 
 
 class ProviderIn(BaseModel):
-    name: str
-    specialty: str | None = None
-    clinic: str | None = None
-    phone: str | None = None
-    address: str | None = None
+    name: str = Field(max_length=120)
+    specialty: str | None = Field(default=None, max_length=80)
+    clinic: str | None = Field(default=None, max_length=160)
+    phone: str | None = Field(default=None, max_length=30)
+    address: str | None = Field(default=None, max_length=300)
     notes: str | None = None
 
 
@@ -371,12 +371,12 @@ _TIME = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 
 class MedicationIn(BaseModel):
-    name: str
-    dose: str | None = None
+    name: str = Field(max_length=120)
+    dose: str | None = Field(default=None, max_length=60)
     times: list[Annotated[str, Field(pattern=_TIME)]] = ["08:00"]
     start_on: date
     end_on: date | None = None
-    instructions: str | None = None
+    instructions: str | None = Field(default=None, max_length=255)
     prescription_id: str | None = None
 
 
@@ -423,7 +423,7 @@ class VitalIn(BaseModel):
     value: float
     value2: float | None = None  # diastolic for blood pressure
     measured_at: datetime
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=255)
 
 
 class VitalOut(ORM, VitalIn):
@@ -433,7 +433,7 @@ class VitalOut(ORM, VitalIn):
 
 
 class SymptomIn(BaseModel):
-    symptom: str
+    symptom: str = Field(max_length=120)
     severity: int = Field(ge=1, le=5)
     started_on: date
     ended_on: date | None = None
@@ -448,10 +448,10 @@ class SymptomOut(ORM, SymptomIn):
 
 
 class FamilyHistoryIn(BaseModel):
-    relation: str
-    condition: str
+    relation: str = Field(max_length=40)
+    condition: str = Field(max_length=40)
     age_at_diagnosis: int | None = Field(default=None, ge=0, le=120)
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=255)
 
 
 class FamilyHistoryOut(ORM, FamilyHistoryIn):
@@ -466,7 +466,7 @@ class CycleIn(BaseModel):
     end_on: date | None = None
     flow: str | None = Field(default=None, pattern="^(light|medium|heavy)$")
     symptoms: list[str] = []
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=255)
 
 
 class CycleOut(ORM, CycleIn):

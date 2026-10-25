@@ -137,7 +137,7 @@ class MedicalRecord(TimestampMixin, Base):
     ended_on: Mapped[date | None] = mapped_column(Date)
     severity: Mapped[str | None] = mapped_column(String(20))
     notes: Mapped[str | None] = mapped_column(Text)
-    created_by: Mapped[str] = mapped_column(String(32))
+    created_by: Mapped[str] = mapped_column(String(80))  # Actor.key, e.g. "user:<32 hex>"
 
 
 class DocumentKind(StrEnum):
@@ -158,7 +158,7 @@ class Document(TimestampMixin, Base):
     storage_key: Mapped[str] = mapped_column(String(255))
     document_date: Mapped[date | None] = mapped_column(Date)
     extraction_status: Mapped[str] = mapped_column(String(20), default="none")  # none|done|failed
-    uploaded_by: Mapped[str] = mapped_column(String(32))
+    uploaded_by: Mapped[str] = mapped_column(String(80))
 
 
 class Prescription(TimestampMixin, Base):
@@ -207,7 +207,7 @@ class PubertyEvent(TimestampMixin, Base):
     milestone: Mapped[str] = mapped_column(String(40))
     occurred_on: Mapped[date] = mapped_column(Date)
     notes: Mapped[str | None] = mapped_column(Text)
-    entered_by: Mapped[str] = mapped_column(String(32))
+    entered_by: Mapped[str] = mapped_column(String(80))
 
 
 class AppointmentKind(StrEnum):

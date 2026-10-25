@@ -2,7 +2,9 @@ import logging
 from contextlib import asynccontextmanager
 
 from apscheduler.schedulers.background import BackgroundScheduler
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
@@ -44,6 +46,14 @@ app.add_middleware(
 
 for r in (auth, profiles, records, tracking, care, wellbeing, summary, learning, chat, home):
     app.include_router(r.router)
+
+
+@app.exception_handler(DataError)
+async def _value_too_long(_: Request, exc: DataError):
+    # Safety net: Postgres rejects text longer than a column allows (SQLite never did). Explain instead of a 500.
+    log = logging.getLogger("app")
+    log.warning("Database rejected a value: %s", exc.orig)
+    return JSONResponse(status_code=422, content={"detail": "One of the values is too long or not in the right format. Please shorten it and try again."})
 
 
 @app.get("/health", tags=["system"])

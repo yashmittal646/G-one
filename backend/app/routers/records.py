@@ -158,7 +158,11 @@ async def extract_document(profile_id: str, document_id: str, db: DB, actor: Cur
 
     taken_on = _parse_date(extracted.get("report_date")) or doc.document_date or date.today()
     labs = [
-        LabResult(profile_id=profile_id, document_id=doc.id, taken_on=taken_on, confirmed=False, **r)
+        LabResult(
+            profile_id=profile_id, document_id=doc.id, taken_on=taken_on, confirmed=False,
+            # AI output bypasses the request schemas, so trim to the column sizes (Postgres enforces them).
+            **{**r, "test_name": r["test_name"][:120], "unit": (r.get("unit") or "")[:30] or None},
+        )
         for r in extracted.get("results", [])
     ]
     db.add_all(labs)

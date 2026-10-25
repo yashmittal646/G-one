@@ -4,7 +4,9 @@ from datetime import date
 from pathlib import Path
 
 _tmp = Path(tempfile.mkdtemp())
-os.environ["DATABASE_URL"] = f"sqlite:///{(_tmp / 'test.db').as_posix()}"
+# Tests use a throwaway SQLite file by default; set TEST_DATABASE_URL to run them against Postgres
+# (use an empty, disposable database - never the real one).
+os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{(_tmp / 'test.db').as_posix()}"
 os.environ["STORAGE_DIR"] = str(_tmp / "uploads")
 os.environ["RUN_SCHEDULER"] = "false"
 os.environ["JWT_SECRET"] = "test-secret-that-is-at-least-32-bytes-long"
