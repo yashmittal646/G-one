@@ -13,6 +13,7 @@ from app.routers.auth import _check_throttle, _failures, user_token
 from app.routers.profiles import to_out
 from app.schemas import EnglishOut, ExitKidModeIn, LearnedWord, LearnWordIn, PreferencesIn, ProfileOut, TokenOut, WordCard
 from app.security import age_on, verify_secret
+from app.services.personal import COLORS, DISLIKES, INTERESTS, MAX_INTERESTS
 from app.services.english import BY_WORD, LANGUAGES, SPEECH_LOCALE, card, glossary, streak, word_of_the_day
 
 router = APIRouter(tags=["child window"])
@@ -32,6 +33,23 @@ def set_preferences(profile_id: str, body: PreferencesIn, db: DB, actor: Current
         profile.mascot = body.mascot
     if body.home_language is not None:
         profile.home_language = body.home_language
+    if body.interests is not None:
+        if bad := set(body.interests) - INTERESTS.keys():
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Unknown interest: {', '.join(sorted(bad))}")
+        profile.interests = list(dict.fromkeys(body.interests))[:MAX_INTERESTS]
+    if body.dislikes is not None:
+        if bad := set(body.dislikes) - DISLIKES.keys() - INTERESTS.keys():
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Unknown dislike: {', '.join(sorted(bad))}")
+        profile.dislikes = list(dict.fromkeys(body.dislikes))
+    # Something can't be both loved and disliked: the latest choice wins.
+    if body.interests is not None:
+        profile.dislikes = [d for d in profile.dislikes or [] if d not in profile.interests]
+    elif body.dislikes is not None:
+        profile.interests = [i for i in profile.interests or [] if i not in profile.dislikes]
+    if body.kid_color is not None:
+        if body.kid_color not in COLORS:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown colour")
+        profile.kid_color = body.kid_color
     db.commit()
     return to_out(profile, role)
 
@@ -55,7 +73,7 @@ def english(profile_id: str, db: DB, actor: CurrentActor):
     known = {r.word for r in rows}
     learned_today = {r.word for r in rows if r.learned_on == today}
     # Learning today's word shouldn't swap it for a new one mid-day.
-    word = word_of_the_day(profile.id, age, known - learned_today, today)
+    word = word_of_the_day(profile.id, age, known - learned_today, today, profile.interests or [], profile.dislikes or [])
     return EnglishOut(
         home_language=lang,
         language_name=LANGUAGES.get(lang, "English"),

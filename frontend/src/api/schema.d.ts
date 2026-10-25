@@ -2096,6 +2096,8 @@ export interface components {
         LearnedWord: {
             /** Word */
             word: string;
+            /** Emoji */
+            emoji?: string | null;
             /** Meaning */
             meaning: string;
             /** Example */
@@ -2219,6 +2221,18 @@ export interface components {
             quiz: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Kind
+             * @default read
+             */
+            kind: string;
+            /**
+             * Activity
+             * @default []
+             */
+            activity: {
+                [key: string]: unknown;
+            }[];
             /** Status */
             status?: string | null;
         };
@@ -2306,6 +2320,12 @@ export interface components {
             mascot?: string | null;
             /** Home Language */
             home_language?: string | null;
+            /** Interests */
+            interests?: string[] | null;
+            /** Dislikes */
+            dislikes?: string[] | null;
+            /** Kid Color */
+            kid_color?: string | null;
         };
         /** PrescriptionIn */
         PrescriptionIn: {
@@ -2418,6 +2438,18 @@ export interface components {
              * @default en
              */
             home_language: string;
+            /**
+             * Interests
+             * @default []
+             */
+            interests: string[];
+            /**
+             * Dislikes
+             * @default []
+             */
+            dislikes: string[];
+            /** Kid Color */
+            kid_color?: string | null;
             /** Age */
             age: number;
             /** Role */
@@ -2756,6 +2788,8 @@ export interface components {
         WordCard: {
             /** Word */
             word: string;
+            /** Emoji */
+            emoji?: string | null;
             /** Meaning */
             meaning: string;
             /** Example */

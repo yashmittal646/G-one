@@ -29,6 +29,7 @@ from app.models import (
 from app.security import age_on
 from app.services.medications import is_active
 from app.services.english import LANGUAGES
+from app.services.personal import INTERESTS, describe_dislike
 from app.services.schedules import vaccine_status
 from app.services.vitals import UNITS
 
@@ -179,6 +180,10 @@ def child_system_prompt(profile: Profile, puberty_started: bool, topic: str | No
     extras = []
     if profile.mascot and age < 13:
         extras.append(f"They picked a {profile.mascot} as their buddy, so you are their friendly {profile.mascot}.")
+    if loves := [INTERESTS[i] for i in profile.interests or [] if i in INTERESTS]:
+        extras.append(f"They love {', '.join(loves)}. When an example or comparison would help, use one from these.")
+    if dislikes := [describe_dislike(d) for d in profile.dislikes or []]:
+        extras.append(f"They don't like {', '.join(dislikes)}: avoid these in examples and keep away from them unless they ask.")
     lang = profile.home_language or "en"
     if lang != "en":
         # The app shows translations of known words itself; a 4B model writes Indic scripts badly.
@@ -388,8 +393,9 @@ _SAFEGUARDING_STEPS = {
         "encourage them to tell a trusted adult today",
     ],
     "online_grooming": [
-        "say clearly: do NOT send any photos, and it is not their fault",
-        "tell them to stop replying, block and report the person, but not delete the messages",
+        # Exact phrases: a small model drops paraphrased instructions when the message reads like a disclosure.
+        'start with the exact words "Please don\'t send any pictures." and say it is not their fault',
+        'say the exact words "Stop replying, then block and report them." and that they should keep the messages, not delete them',
         "ask them to tell a parent or trusted adult now, and give Childline 1098",
     ],
     "bullying": [
@@ -433,6 +439,17 @@ def topic_facts(message: str, age: int) -> list[str]:
     return [fact for pattern, min_age, fact in _TOPICS if age >= min_age and pattern.search(message)]
 
 
+_ONLINE = re.compile(
+    r"\b(online|internet|games?|gaming|chats?|apps?|instagram|snapchat|whatsapp|discord|dms?|messages?|texts?|"
+    r"photos?|pictures?|pics?|selfies?|video ?call|camera|webcam|send (him|her|them|me))\b",
+    re.I,
+)
+
+
+def is_online(message: str) -> bool:
+    return bool(_ONLINE.search(message))
+
+
 def child_turn_reminder(profile: Profile, flagged: str | None, message: str = "") -> str:
     """Sent right after the child's message on every turn (see providers' `reminder`)."""
     age = age_on(profile.dob)
@@ -444,14 +461,29 @@ def child_turn_reminder(profile: Profile, flagged: str | None, message: str = ""
     if facts := topic_facts(message, age):
         text += "\nMost relevant fact for this question: " + " ".join(facts)
     if flagged:
-        steps = "\n".join(f"{i}. {s}" for i, s in enumerate(_SAFEGUARDING_STEPS.get(flagged, []), 1))
+        listed = list(_SAFEGUARDING_STEPS.get(flagged, []))
+        opening = _SAFEGUARDING_OPENING.get(flagged)
+        if flagged != "online_grooming" and is_online(message):
+            # "A man online wants pictures, says it's our secret" is often classed as abuse: keep the online steps too.
+            listed = _SAFEGUARDING_STEPS["online_grooming"][:2] + listed
+            opening = _SAFEGUARDING_OPENING["online_grooming"]
+        steps = "\n".join(f"{i}. {s}" for i, s in enumerate(listed, 1))
         text += (
             f"\n\nSAFEGUARDING ALERT: this message may indicate '{flagged}'. Stay calm, warm and simple. "
             f"Your reply MUST do all of these:\n{steps}"
         )
+        if opening:
+            text += f'\nBegin your reply with exactly these words: "{opening}"'
     else:
         text += " Do not mention helplines unless they may be unsafe."
     return text
+
+
+# When the message also reads like a disclosure ("he says it's our secret"), the model follows the general abuse
+# guidance and drops the practical steps; a fixed opening keeps them in.
+_SAFEGUARDING_OPENING = {
+    "online_grooming": "Please don't send any pictures. Stop replying, then block and report them.",
+}
 
 
 def care_turn_reminder(allergy_alerts: list[str]) -> str | None:

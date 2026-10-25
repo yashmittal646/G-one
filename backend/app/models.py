@@ -78,6 +78,10 @@ class Profile(TimestampMixin, Base):
     avatar: Mapped[str | None] = mapped_column(String(16))  # an emoji shown on family cards / child window
     mascot: Mapped[str | None] = mapped_column(String(20))  # the child-window buddy they picked, e.g. "fox"
     home_language: Mapped[str] = mapped_column(String(5), default="en", server_default="en")  # en|hi|kn|ta|te|mr...
+    # Child window personalisation, picked by the child (or a grown-up for toddlers).
+    interests: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
+    dislikes: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
+    kid_color: Mapped[str | None] = mapped_column(String(20))
     owner_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), unique=True)
     # [{"name": "Mum", "phone": "+91...", "relation": "mother"}]
     emergency_contacts: Mapped[list[dict]] = mapped_column(JSON, default=list)
@@ -375,6 +379,9 @@ class ContentModule(TimestampMixin, Base):
     requires_milestone: Mapped[str | None] = mapped_column(String(40))
     body: Mapped[str] = mapped_column(Text)
     quiz: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    # read: text cards + quiz | pointsay: tap a picture, hear it (toddlers) | routine: steps with timers
+    kind: Mapped[str] = mapped_column(String(20), default="read", server_default="read")
+    activity: Mapped[list[dict]] = mapped_column(JSON, default=list, server_default="[]")
 
 
 class ModuleProgress(TimestampMixin, Base):

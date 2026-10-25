@@ -21,6 +21,7 @@ from app.ai.prompts import (
     child_system_prompt,
     child_turn_reminder,
     guardian_system_prompt,
+    is_online,
     health_summary,
 )
 from app.ai.providers import AIUnavailable, get_provider
@@ -184,7 +185,7 @@ async def send_message(conversation_id: str, body: ChatIn, db: DB, actor: Curren
                 yield _sse({"type": "error", "message": "The assistant is offline right now. Please try again later."})
             finished = True
             save(parts, stopped=False)
-            safety = {"category": flagged, "helplines": HELPLINES} if flagged else None
+            safety = {"category": flagged, "online": is_online(body.message), "helplines": HELPLINES} if flagged else None
             yield _sse({"type": "done", "safety": safety})
         finally:
             # The user pressed Stop (client disconnected): keep what was written so far.

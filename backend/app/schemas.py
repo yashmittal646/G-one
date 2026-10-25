@@ -100,6 +100,9 @@ class ProfileOut(ORM):
     avatar: str | None
     mascot: str | None = None
     home_language: str = "en"
+    interests: list[str] = []
+    dislikes: list[str] = []
+    kid_color: str | None = None
     age: int
     role: str  # caller's role on this profile
     window: str  # "child" | "adult" - which UI to render
@@ -291,6 +294,8 @@ class ModuleOut(ORM):
     min_age: int
     body: str
     quiz: list[dict]
+    kind: str = "read"
+    activity: list[dict] = []
     status: str | None = None
 
 
@@ -303,10 +308,14 @@ class ModuleSummaryOut(BaseModel):
 class PreferencesIn(BaseModel):
     mascot: str | None = Field(default=None, max_length=20)
     home_language: str | None = Field(default=None, pattern="^(en|hi|kn|ta|te|mr)$")
+    interests: list[str] | None = Field(default=None, max_length=5)
+    dislikes: list[str] | None = Field(default=None, max_length=12)
+    kid_color: str | None = Field(default=None, max_length=20)
 
 
 class WordCard(BaseModel):
     word: str
+    emoji: str | None = None
     meaning: str
     example: str
     translation: str | None

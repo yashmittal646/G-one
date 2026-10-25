@@ -87,3 +87,57 @@ export function useSpeech() {
 
   return { supported, speak, stop, speaking, charIndex };
 }
+
+// ---------------------------------------------------------------- listening (talk instead of typing)
+
+type Recognition = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  start(): void;
+  stop(): void;
+  abort(): void;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onend: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+};
+type RecognitionCtor = new () => Recognition;
+
+const Recognizer: RecognitionCtor | undefined =
+  typeof window !== "undefined" ? ((window as unknown as Record<string, RecognitionCtor | undefined>).SpeechRecognition ?? (window as unknown as Record<string, RecognitionCtor | undefined>).webkitSpeechRecognition) : undefined;
+
+/** Speech-to-text from the browser (Chrome/Edge/Safari). `onFinal` gets the whole sentence when they stop talking. */
+export function useListen(onFinal: (text: string) => void, locale = "en-IN") {
+  const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState("");
+  const rec = useRef<Recognition | null>(null);
+  const cb = useRef(onFinal);
+  cb.current = onFinal;
+
+  const start = useCallback(() => {
+    if (!Recognizer || rec.current) return;
+    const r = new Recognizer();
+    r.lang = locale;
+    r.interimResults = true;
+    r.continuous = false;
+    let text = "";
+    r.onresult = (e) => {
+      text = Array.from(e.results).map((res) => res[0].transcript).join(" ");
+      setHeard(text);
+    };
+    r.onend = () => {
+      rec.current = null;
+      setListening(false);
+      setHeard("");
+      if (text.trim()) cb.current(text.trim());
+    };
+    r.onerror = () => { text = ""; };
+    rec.current = r;
+    setListening(true);
+    r.start();
+  }, [locale]);
+
+  const stop = useCallback(() => rec.current?.stop(), []);
+  useEffect(() => () => rec.current?.abort(), []);
+  return { supported: !!Recognizer, listening, heard, start, stop };
+}

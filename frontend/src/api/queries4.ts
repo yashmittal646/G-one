@@ -7,7 +7,7 @@ export type Conversation = Schemas["ConversationOut"];
 export type ChatMessage = Schemas["ChatMessageOut"];
 export type VisitBrief = Schemas["VisitSummaryOut"];
 
-export type Safety = { category: string; helplines: string } | null;
+export type Safety = { category: string; online?: boolean; helplines: string } | null;
 
 const convKey = (id: string) => [...keys.person(id), "conversations"] as const;
 const msgKey = (cid: string) => ["conversation", cid, "messages"] as const;

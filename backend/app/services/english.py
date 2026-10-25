@@ -23,18 +23,68 @@ SPEECH_LOCALE = {"en": "en-IN", "hi": "hi-IN", "kn": "kn-IN", "ta": "ta-IN", "te
 @dataclass(frozen=True)
 class Word:
     word: str
-    level: int  # 1: ages 3-7, 2: ages 8-12, 3: 13+
+    level: int  # 0: ages 1-4 (picture words), 1: 5-7, 2: 8-12, 3: 13+
     meaning: str  # simple English
     example: str
     tr: dict[str, str]  # language code -> translation
     lesson_only: bool = False  # glossary word, not picked as word of the day
+    emoji: str | None = None  # picture for little ones
+    tags: tuple[str, ...] = ()  # interests it belongs to (see services.personal.INTERESTS)
 
 
-def _w(word, level, meaning, example, hi, kn, ta, te, mr, lesson_only=False) -> Word:
-    return Word(word, level, meaning, example, {"hi": hi, "kn": kn, "ta": ta, "te": te, "mr": mr}, lesson_only)
+def _w(word, level, meaning, example, hi, kn, ta, te, mr, lesson_only=False, emoji=None, tags=()) -> Word:
+    return Word(word, level, meaning, example, {"hi": hi, "kn": kn, "ta": ta, "te": te, "mr": mr}, lesson_only, emoji, tuple(tags))
+
+
+def _p(word, emoji, meaning, example, hi, kn, ta, te, mr, *tags) -> Word:
+    """A picture word for toddlers."""
+    return _w(word, 0, meaning, example, hi, kn, ta, te, mr, emoji=emoji, tags=tags)
 
 
 WORDS: list[Word] = [
+    # ---- level 0: first picture words
+    _p("apple", "🍎", "a round red or green fruit", "I eat an apple.", "सेब", "ಸೇಬು", "ஆப்பிள்", "ఆపిల్", "सफरचंद", "cooking"),
+    _p("banana", "🍌", "a long yellow fruit", "The monkey likes bananas.", "केला", "ಬಾಳೆಹಣ್ಣು", "வாழைப்பழம்", "అరటిపండు", "केळं", "cooking"),
+    _p("ball", "⚽", "a round toy you kick or throw", "Kick the ball!", "गेंद", "ಚೆಂಡು", "பந்து", "బంతి", "चेंडू", "sports"),
+    _p("dog", "🐶", "a pet that barks: woof woof!", "The dog wags its tail.", "कुत्ता", "ನಾಯಿ", "நாய்", "కుక్క", "कुत्रा", "animals"),
+    _p("cat", "🐱", "a soft pet that says meow", "The cat is sleeping.", "बिल्ली", "ಬೆಕ್ಕು", "பூனை", "పిల్లి", "मांजर", "animals"),
+    _p("cow", "🐮", "a big farm animal that gives milk: moo!", "The cow says moo.", "गाय", "ಹಸು", "பசு", "ఆవు", "गाय", "animals"),
+    _p("milk", "🥛", "a white drink that makes bones strong", "I drink my milk.", "दूध", "ಹಾಲು", "பால்", "పాలు", "दूध", "cooking"),
+    _p("sun", "☀️", "the big bright light in the sky in the day", "The sun is hot.", "सूरज", "ಸೂರ್ಯ", "சூரியன்", "సూర్యుడు", "सूर्य", "space", "nature"),
+    _p("moon", "🌙", "the light in the sky at night", "Good night, moon.", "चाँद", "ಚಂದ್ರ", "நிலா", "చంద్రుడు", "चंद्र", "space"),
+    _p("car", "🚗", "it has wheels and goes vroom", "The car goes fast.", "गाड़ी", "ಕಾರು", "கார்", "కారు", "गाडी", "vehicles"),
+    _p("bus", "🚌", "a big car that carries lots of people", "We go to school on the bus.", "बस", "ಬಸ್ಸು", "பேருந்து", "బస్సు", "बस", "vehicles"),
+    _p("bird", "🐦", "an animal with wings that can fly", "The bird sings.", "चिड़िया", "ಹಕ್ಕಿ", "பறவை", "పక్షి", "पक्षी", "animals", "nature"),
+    _p("fish", "🐟", "an animal that swims in water", "The fish swims.", "मछली", "ಮೀನು", "மீன்", "చేప", "मासा", "ocean", "animals"),
+    _p("tree", "🌳", "a tall plant with leaves", "The tree is big.", "पेड़", "ಮರ", "மரம்", "చెట్టు", "झाड", "nature"),
+    _p("flower", "🌸", "the pretty, colourful part of a plant", "Smell the flower.", "फूल", "ಹೂವು", "பூ", "పువ్వు", "फूल", "nature", "art"),
+    _p("drum", "🥁", "you hit it to make music: boom boom!", "Bang the drum!", "ढोल", "ಡೋಲು", "மேளம்", "డోలు", "ढोल", "music"),
+    _p("book", "📖", "it has pages with pictures and stories", "We read a book together.", "किताब", "ಪುಸ್ತಕ", "புத்தகம்", "పుస్తకం", "पुस्तक", "stories"),
+    _p("teeth", "🦷", "the white parts in your mouth you chew with", "I brush my teeth.", "दाँत", "ಹಲ್ಲುಗಳು", "பற்கள்", "పళ్ళు", "दात"),
+    # ---- words for each interest
+    _w("elephant", 1, "a huge grey animal with a long trunk", "The elephant sprays water.", "हाथी", "ಆನೆ", "யானை", "ఏనుగు", "हत्ती", emoji="🐘", tags=("animals",)),
+    _w("star", 1, "a tiny twinkling light in the night sky; really a faraway sun", "I wished on a star.", "तारा", "ನಕ್ಷತ್ರ", "நட்சத்திரம்", "నక్షత్రం", "तारा", emoji="⭐", tags=("space",)),
+    _w("rocket", 1, "a machine that flies into space", "The rocket blasted off.", "रॉकेट", "ರಾಕೆಟ್", "ராக்கெட்", "రాకెట్", "रॉकेट", emoji="🚀", tags=("space",)),
+    _w("dinosaur", 1, "a huge animal that lived long, long ago", "The dinosaur had sharp teeth.", "डायनासोर", "ಡೈನೋಸಾರ್", "டைனோசர்", "డైనోసార్", "डायनासोर", emoji="🦕", tags=("dinosaurs",)),
+    _w("train", 1, "a long line of carriages that runs on tracks", "The train goes choo choo.", "रेलगाड़ी", "ರೈಲು", "ரயில்", "రైలు", "आगगाडी", emoji="🚂", tags=("vehicles",)),
+    _w("song", 1, "music with words that you sing", "We sang a happy song.", "गाना", "ಹಾಡು", "பாடல்", "పాట", "गाणे", emoji="🎵", tags=("music",)),
+    _w("dance", 1, "moving your body to music", "We dance at the party.", "नाचना", "ನೃತ್ಯ", "நடனம்", "నృత్యం", "नृत्य", emoji="💃", tags=("dance", "music")),
+    _w("colour", 1, "red, blue, yellow and green are colours", "Blue is my favourite colour.", "रंग", "ಬಣ್ಣ", "நிறம்", "రంగు", "रंग", emoji="🎨", tags=("art",)),
+    _w("wave", 1, "water in the sea that rises and rolls", "A big wave splashed us.", "लहर", "ಅಲೆ", "அலை", "అల", "लाट", emoji="🌊", tags=("ocean",)),
+    _w("story", 1, "something that tells what happened, real or made up", "Tell me a bedtime story.", "कहानी", "ಕಥೆ", "கதை", "కథ", "गोष्ट", emoji="📚", tags=("stories",)),
+    _w("planet", 2, "a huge ball in space that goes round a star, like Earth", "Jupiter is the biggest planet.", "ग्रह", "ಗ್ರಹ", "கிரகம்", "గ్రహం", "ग्रह", emoji="🪐", tags=("space",)),
+    _w("fossil", 2, "the shape of a plant or animal from long ago, kept in rock", "We found a fossil of a shell.", "जीवाश्म", "ಪಳೆಯುಳಿಕೆ", "புதைபடிவம்", "శిలాజం", "जीवाश्म", emoji="🦴", tags=("dinosaurs",)),
+    _w("team", 2, "a group of people who play or work together", "Our team won the match.", "टीम", "ತಂಡ", "அணி", "జట్టు", "संघ", emoji="🏏", tags=("sports",)),
+    _w("practice", 2, "doing something again and again to get better", "Practice makes you better at cricket.", "अभ्यास", "ಅಭ್ಯಾಸ", "பயிற்சி", "సాధన", "सराव", emoji="🎯", tags=("sports", "music", "dance")),
+    _w("rhythm", 2, "the steady beat in music", "Clap to the rhythm.", "लय", "ಲಯ", "தாளம்", "లయ", "ताल", emoji="🥁", tags=("music", "dance")),
+    _w("recipe", 2, "the steps for cooking something", "We followed the recipe for dosa.", "नुस्खा", "ಪಾಕವಿಧಾನ", "செய்முறை", "వంటకం", "पाककृती", emoji="🍳", tags=("cooking",)),
+    _w("taste", 2, "what food is like in your mouth: sweet, salty, sour", "Lemons taste sour.", "स्वाद", "ರುಚಿ", "சுவை", "రుచి", "चव", emoji="👅", tags=("cooking",)),
+    _w("seed", 2, "the tiny part of a plant that grows into a new plant", "We planted a seed.", "बीज", "ಬೀಜ", "விதை", "విత్తనం", "बी", emoji="🌱", tags=("nature",)),
+    _w("imagine", 2, "to make a picture in your mind", "Imagine you can fly!", "कल्पना करना", "ಕಲ್ಪಿಸು", "கற்பனை செய்", "ఊహించు", "कल्पना करणे", emoji="💭", tags=("stories", "art")),
+    _w("experiment", 2, "a test to find out what happens", "Our experiment made the volcano fizz.", "प्रयोग", "ಪ್ರಯೋಗ", "சோதனை", "ప్రయోగం", "प्रयोग", emoji="🧪", tags=("science",)),
+    _w("magnet", 2, "a metal that pulls iron things towards it", "The magnet picked up the pins.", "चुंबक", "ಅಯಸ್ಕಾಂತ", "காந்தம்", "అయస్కాంతం", "लोहचुंबक", emoji="🧲", tags=("science",)),
+    _w("strategy", 3, "a plan to win or to reach a goal", "Our strategy won the game.", "रणनीति", "ಕಾರ್ಯತಂತ್ರ", "உத்தி", "వ్యూహం", "रणनीती", emoji="🎮", tags=("gaming", "sports")),
+    _w("habitat", 3, "the natural home of an animal or plant", "The ocean is a whale's habitat.", "आवास", "ಆವಾಸಸ್ಥಾನ", "வாழ்விடம்", "ఆవాసం", "अधिवास", emoji="🏞️", tags=("animals", "nature", "ocean")),
     # ---- level 1
     _w("happy", 1, "feeling good and glad", "I feel happy when I play with my friends.", "खुश", "ಸಂತೋಷ", "மகிழ்ச்சி", "సంతోషం", "आनंदी"),
     _w("sad", 1, "feeling unhappy", "It is okay to feel sad sometimes.", "उदास", "ದುಃಖ", "சோகம்", "విచారం", "दुःखी"),
@@ -100,12 +150,13 @@ BY_WORD = {w.word: w for w in WORDS}
 
 
 def level_for_age(age: int) -> int:
-    return 1 if age <= 7 else 2 if age <= 12 else 3
+    return 0 if age <= 4 else 1 if age <= 7 else 2 if age <= 12 else 3
 
 
 def card(w: Word, lang: str) -> dict:
     return {
         "word": w.word,
+        "emoji": w.emoji,
         "meaning": w.meaning,
         "example": w.example,
         "translation": w.tr.get(lang) if lang != "en" else None,
@@ -113,12 +164,20 @@ def card(w: Word, lang: str) -> dict:
     }
 
 
-def word_of_the_day(profile_id: str, age: int, learned: set[str], on: date) -> Word:
-    """Same word all day for a child; prefers their level, skips words they've learned."""
+def word_of_the_day(
+    profile_id: str, age: int, learned: set[str], on: date, interests: list[str] = (), dislikes: list[str] = ()
+) -> Word:
+    """Same word all day for a child. Every other day it's a word about something they love (at or one below their
+    level); never a word tagged with something they dislike; skips words they've learned."""
     level = level_for_age(age)
-    pool = [w for w in WORDS if not w.lesson_only and w.level == level and w.word not in learned]
+    usable = [w for w in WORDS if not w.lesson_only and w.word not in learned and not set(w.tags) & set(dislikes)]
+    # Little ones only get picture words; older children can get an interest word from one level down.
+    levels = {0} if level == 0 else {level, level - 1}
+    pool = [w for w in usable if w.level in levels and set(w.tags) & set(interests)]
+    if not pool or on.toordinal() % 2:
+        pool = [w for w in usable if w.level == level] or pool
     if not pool:  # learned everything at their level: review easier and harder ones
-        pool = [w for w in WORDS if not w.lesson_only and w.word not in learned] or [w for w in WORDS if not w.lesson_only]
+        pool = usable or [w for w in WORDS if not w.lesson_only]
     seed = int(hashlib.sha256(f"{profile_id}:{on.isoformat()}".encode()).hexdigest(), 16)
     return pool[seed % len(pool)]
 
@@ -136,4 +195,6 @@ def streak(days: set[date], today: date) -> int:
 def glossary(lang: str, age: int) -> list[dict]:
     # Teens don't need "happy" highlighted; little ones shouldn't see "confidential" everywhere.
     level = level_for_age(age)
-    return [card(w, lang) for w in WORDS if (w.lesson_only or w.level >= level - 1) and w.level <= level + 1]
+    if level == 0:  # little ones don't read: their "glossary" is the picture words, used by the picture game
+        return [card(w, lang) for w in WORDS if w.level == 0]
+    return [card(w, lang) for w in WORDS if (w.lesson_only or w.level >= max(level - 1, 1)) and w.level <= level + 1]

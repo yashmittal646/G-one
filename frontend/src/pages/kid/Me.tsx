@@ -1,7 +1,7 @@
 import { format, parseISO } from "date-fns";
 import { AnimatePresence, motion } from "motion/react";
 import { CalendarHeart, Check, EyeOff, Eye, Lock, LogOut } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useCycle, useEndPeriod, useLogPeriod, usePrivacy, useSetPreferences, useSetPrivacy } from "../../api/queries5";
@@ -9,45 +9,91 @@ import { cx, Skeleton } from "../../components/app/ui";
 import { useAuthActions } from "../../lib/auth";
 import { firstName, isoToday } from "../../lib/format";
 import { LANGUAGES } from "../app/AddMember";
-import { KCard, KLabel } from "./KidHome";
+import { KCard, KLabel, KTitle } from "./kit";
 import { useKid } from "./KidContext";
-import { BuddyPicker } from "./KidLayout";
+import { DISLIKES, interestOf, paletteOf } from "./personal";
+import { BuddyGrid, ColourGrid, LovesGrid, NotForMeGrid } from "./Setup";
 
 export default function MePage() {
-  const { p, mascot, teen, kidMode } = useKid();
-  const [picking, setPicking] = useState(false);
+  const { p, stage, kidMode } = useKid();
   const { signOut } = useAuthActions();
   const navigate = useNavigate();
   const showCycle = p.sex === "female" && p.age >= 9;
 
-  if (picking) return <BuddyPicker onDone={() => { setPicking(false); toast.success("New buddy!"); }} />;
-
   return (
     <div className="space-y-4">
-      <h1 className={cx("text-[clamp(2rem,7vw,2.8rem)] leading-[1.05] tracking-tight", teen ? "font-semibold" : "font-bold")}>{firstName(p.display_name)}</h1>
-
-      <KCard>
-        <KLabel>My buddy</KLabel>
-        <div className="flex items-center gap-4">
-          <span className="grid h-16 w-16 place-items-center rounded-[22px] text-[36px]" style={{ background: `${mascot.color}33` }}>{mascot.emoji}</span>
-          <div className="flex-1">
-            <div className="text-[20px] font-semibold">{mascot.name}</div>
-            <div className="k-muted text-[13.5px]">Helps you learn and answers your questions</div>
-          </div>
-          <button onClick={() => setPicking(true)} className="k-soft h-11 rounded-full px-4 text-[14px] font-semibold">Change</button>
-        </div>
-      </KCard>
-
+      <KTitle>{stage.togetherMode ? `${firstName(p.display_name)}'s space` : firstName(p.display_name)}</KTitle>
+      <MySpace />
       <Language />
       {showCycle && <Periods />}
-      <Privacy showCycle={showCycle} />
+      {stage.reads && <Privacy showCycle={showCycle} />}
 
       {!kidMode && (
-        <button onClick={() => { signOut(); navigate("/login", { replace: true }); }} className="k-card flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold">
+        <button onClick={() => { signOut(); navigate("/login", { replace: true }); }} className="k-btn k-btn-quiet flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-extrabold">
           <LogOut size={17} /> Log out
         </button>
       )}
     </div>
+  );
+}
+
+type Editing = "buddy" | "loves" | "nope" | "colour" | null;
+
+/** Buddy, loves, not-for-me and colour: everything that makes the window theirs, editable any time. */
+function MySpace() {
+  const { p, mascot, loves } = useKid();
+  const save = useSetPreferences(p.id);
+  const [editing, setEditing] = useState<Editing>(null);
+  const [mascotKey, setMascotKey] = useState(p.mascot ?? null);
+  const [lovesKeys, setLovesKeys] = useState(p.interests ?? []);
+  const [nope, setNope] = useState(p.dislikes ?? []);
+  const [colour, setColour] = useState(p.kid_color ?? null);
+  const nopeLabels = nope.map((k) => DISLIKES.find((d) => d.key === k) ?? interestOf(k)).filter((x) => !!x);
+
+  const done = () => {
+    const body =
+      editing === "buddy" ? { mascot: mascotKey ?? undefined }
+        : editing === "loves" ? { interests: lovesKeys }
+          : editing === "nope" ? { dislikes: nope }
+            : { kid_color: colour ?? undefined };
+    save.mutate(body, { onSuccess: () => { setEditing(null); toast.success("Saved!"); } });
+  };
+
+  const Row = ({ label, value, onEdit }: { label: string; value: ReactNode; onEdit: () => void }) => (
+    <button onClick={onEdit} className="k-tile flex w-full items-center gap-3 px-4 py-3.5 text-left">
+      <span className="min-w-0 flex-1">
+        <span className="k-faint block text-[11.5px] font-extrabold uppercase tracking-[0.08em]">{label}</span>
+        <span className="mt-0.5 block truncate text-[16px] font-extrabold">{value}</span>
+      </span>
+      <span className="k-accent text-[14px] font-extrabold">Change</span>
+    </button>
+  );
+
+  if (editing)
+    return (
+      <KCard>
+        <KLabel>{{ buddy: "My buddy", loves: "Things I love", nope: "Not for me", colour: "My colour" }[editing]}</KLabel>
+        {editing === "buddy" && <BuddyGrid value={mascotKey} onChange={setMascotKey} />}
+        {editing === "loves" && <LovesGrid value={lovesKeys} onChange={setLovesKeys} />}
+        {editing === "nope" && <NotForMeGrid value={nope} loves={lovesKeys} onChange={setNope} />}
+        {editing === "colour" && <ColourGrid value={colour} onChange={setColour} />}
+        <div className="mt-5 flex gap-2">
+          <button onClick={() => setEditing(null)} className="k-btn k-btn-quiet h-12 flex-1 rounded-full text-[15px] font-bold">Cancel</button>
+          <button onClick={done} disabled={save.isPending} className="k-btn h-12 flex-1 rounded-full text-[15px] font-extrabold">{save.isPending ? "Saving…" : "Save"}</button>
+        </div>
+      </KCard>
+    );
+
+  return (
+    <KCard>
+      <KLabel>Make it mine</KLabel>
+      <div className="space-y-2">
+        <Row label="Buddy" value={<>{mascot.emoji} {mascot.name}</>} onEdit={() => setEditing("buddy")} />
+        <Row label="I love" value={loves.length ? loves.map((l) => `${l.emoji} ${l.label}`).join("  ") : "Pick some things!"} onEdit={() => setEditing("loves")} />
+        <Row label="Not for me" value={nopeLabels.length ? nopeLabels.map((l) => `${l!.emoji} ${l!.label}`).join("  ") : "Nothing"} onEdit={() => setEditing("nope")} />
+        <Row label="Colour" value={<span className="inline-flex items-center gap-2"><span className="h-5 w-5 rounded-full border-2 border-[var(--k-ink)]" style={{ background: paletteOf(p.kid_color).swatch }} />{paletteOf(p.kid_color).label}</span>} onEdit={() => setEditing("colour")} />
+      </div>
+    </KCard>
   );
 }
 
@@ -64,7 +110,7 @@ function Language() {
           return (
             <button key={code} aria-pressed={on} disabled={prefs.isPending}
               onClick={() => prefs.mutate({ home_language: code }, { onSuccess: () => toast.success("Language saved") })}
-              className={cx("h-10 rounded-full px-4 text-[14px] font-medium transition-colors", on ? "k-btn" : "k-soft")}>
+              className={cx("h-10 rounded-full px-4 text-[14px] font-bold", on ? "k-btn" : "k-soft")}>
               {label}
             </button>
           );
@@ -77,7 +123,8 @@ function Language() {
 // ---------------------------------------------------------------- periods
 
 function Periods() {
-  const { p, teen } = useKid();
+  const { p, stage } = useKid();
+  const teen = stage.look === "calm";
   const cycle = useCycle(p.id);
   const log = useLogPeriod(p.id);
   const endIt = useEndPeriod(p.id);
@@ -98,11 +145,11 @@ function Periods() {
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3">
-          <div className="k-soft rounded-2xl p-3">
+          <div className="k-tile p-3">
             <div className="k-faint text-[11.5px] font-semibold uppercase tracking-[0.1em]">Last started</div>
             <div className="mt-1 text-[16px] font-semibold">{pretty(latest!.start_on)}</div>
           </div>
-          <div className="k-soft rounded-2xl p-3">
+          <div className="k-tile p-3">
             <div className="k-faint text-[11.5px] font-semibold uppercase tracking-[0.1em]">Next, roughly</div>
             <div className="mt-1 text-[16px] font-semibold">{c.next_period_on ? pretty(c.next_period_on) : "Log 2 to see"}</div>
           </div>
@@ -120,7 +167,7 @@ function Periods() {
         ) : (
           <>
             <input type="date" value={day} max={isoToday()} onChange={(e) => setDay(e.target.value)} aria-label="Day it started"
-              className="k-soft h-11 rounded-full px-4 text-[14.5px] outline-none [color-scheme:light] [.kid-teen_&]:[color-scheme:dark]" />
+              className="k-soft h-11 rounded-full px-4 text-[14.5px] font-bold outline-none" />
             <button disabled={log.isPending || !day} onClick={() => log.mutate({ start_on: day, symptoms: [] }, { onSuccess: () => toast.success("Period noted") })}
               className="k-btn h-11 rounded-full px-5 text-[14.5px] font-semibold">
               My period started
@@ -135,7 +182,8 @@ function Periods() {
 // ---------------------------------------------------------------- privacy
 
 function Privacy({ showCycle }: { showCycle: boolean }) {
-  const { p, teen } = useKid();
+  const { p, stage } = useKid();
+  const teen = stage.look === "calm";
   const privacy = usePrivacy(p.id);
   const set = useSetPrivacy(p.id);
   const [open, setOpen] = useState(false);
@@ -145,11 +193,11 @@ function Privacy({ showCycle }: { showCycle: boolean }) {
     <KCard index={3}>
       <KLabel icon={<Lock size={14} />}>What my grown-ups can see</KLabel>
       <div className="grid gap-2 sm:grid-cols-2">
-        <div className="k-soft rounded-2xl p-3.5">
+        <div className="k-tile p-3.5">
           <div className="flex items-center gap-1.5 text-[13px] font-semibold"><Eye size={14} /> They can see</div>
           <p className="k-muted mt-1 text-[13.5px] leading-relaxed">Medicines, check-ups, vaccines, reports, height and weight{teen ? "" : ", and which lessons you finished"}.</p>
         </div>
-        <div className="k-soft rounded-2xl p-3.5">
+        <div className="k-tile p-3.5">
           <div className="flex items-center gap-1.5 text-[13px] font-semibold"><EyeOff size={14} /> Only you can see</div>
           <p className="k-muted mt-1 text-[13.5px] leading-relaxed">
             Your chats with your buddy{share?.share_mood_with_guardians ? "" : ", your moods"}{showCycle && !share?.share_cycle_with_guardians ? ", your periods" : ""} and your quiz answers.
@@ -181,7 +229,7 @@ function Privacy({ showCycle }: { showCycle: boolean }) {
 
 function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className="k-soft flex w-full items-center gap-3 rounded-2xl p-3.5 text-left">
+    <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className="k-tile flex w-full items-center gap-3 p-3.5 text-left">
       <span className="flex-1">
         <span className="block text-[14.5px] font-semibold">{label}</span>
         <span className="k-muted block text-[12.5px]">{hint}</span>

@@ -7541,6 +7541,17 @@
       "type": "string",
       "title": "Word"
      },
+     "emoji": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Emoji"
+     },
      "meaning": {
       "type": "string",
       "title": "Meaning"
@@ -7886,6 +7897,20 @@
       "type": "array",
       "title": "Quiz"
      },
+     "kind": {
+      "type": "string",
+      "title": "Kind",
+      "default": "read"
+     },
+     "activity": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Activity",
+      "default": []
+     },
      "status": {
       "anyOf": [
        {
@@ -8153,6 +8178,48 @@
        }
       ],
       "title": "Home Language"
+     },
+     "interests": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 5
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Interests"
+     },
+     "dislikes": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 12
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dislikes"
+     },
+     "kid_color": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kid Color"
      }
     },
     "type": "object",
@@ -8466,6 +8533,33 @@
       "type": "string",
       "title": "Home Language",
       "default": "en"
+     },
+     "interests": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Interests",
+      "default": []
+     },
+     "dislikes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Dislikes",
+      "default": []
+     },
+     "kid_color": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kid Color"
      },
      "age": {
       "type": "integer",
@@ -9505,6 +9599,17 @@
      "word": {
       "type": "string",
       "title": "Word"
+     },
+     "emoji": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Emoji"
      },
      "meaning": {
       "type": "string",

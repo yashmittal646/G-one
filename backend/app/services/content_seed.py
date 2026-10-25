@@ -30,7 +30,7 @@ MODULES: list[dict] = [
         "title": "Safe Touch, Unsafe Touch",
         "topic": "safety",
         "min_age": 4,
-        "max_age": None,
+        "max_age": 11,
         "body": (
             "**Safe touches** feel good and kind - a hug from Mummy, a high-five from a friend.\n\n"
             "**Unsafe touches** hurt or feel scary or confusing - like someone touching your private parts, "
@@ -47,8 +47,8 @@ MODULES: list[dict] = [
         "slug": "clean-hands",
         "title": "Super Clean Hands",
         "topic": "hygiene",
-        "min_age": 3,
-        "max_age": 8,
+        "min_age": 6,
+        "max_age": 9,
         "body": "Germs are tiny bugs you can't see. Wash your hands with soap for 20 seconds - sing 'Happy Birthday' twice! - before eating and after using the toilet.",
         "quiz": [{"q": "How long should you wash your hands?", "options": ["2 seconds", "20 seconds"], "answer": 1}],
     },
@@ -171,9 +171,119 @@ MODULES: list[dict] = [
 ]
 
 
+# Play-together activities for toddlers and preschoolers: no reading, a grown-up alongside.
+ACTIVITIES: list[dict] = [
+    {
+        "slug": "where-is-my-nose",
+        "title": "Where's my nose?",
+        "topic": "body",
+        "min_age": 1,
+        "max_age": 4,
+        "kind": "pointsay",
+        "body": "Tap a picture and say it together. Then find it on your body!",
+        "activity": [
+            {"emoji": "👃", "word": "nose", "say": "Nose! Where is your nose? Touch your nose!"},
+            {"emoji": "👀", "word": "eyes", "say": "Eyes! Blink, blink. Can you find your eyes?"},
+            {"emoji": "👂", "word": "ears", "say": "Ears! Ears help us hear. Wiggle your ears!"},
+            {"emoji": "👄", "word": "mouth", "say": "Mouth! Open your mouth wide. Ahhh!"},
+            {"emoji": "👐", "word": "hands", "say": "Hands! Clap, clap, clap your hands!"},
+            {"emoji": "🦶", "word": "feet", "say": "Feet! Stamp, stamp, stamp your feet!"},
+        ],
+    },
+    {
+        "slug": "feelings-faces",
+        "title": "Feelings faces",
+        "topic": "feelings",
+        "min_age": 1,
+        "max_age": 5,
+        "kind": "pointsay",
+        "body": "Every feeling is okay. Tap a face and make it together.",
+        "activity": [
+            {"emoji": "😄", "word": "happy", "say": "Happy! Show me your big happy smile!"},
+            {"emoji": "😢", "word": "sad", "say": "Sad. When we feel sad, a cuddle can help."},
+            {"emoji": "😠", "word": "angry", "say": "Angry. When we feel angry, we take a big breath. In, and out."},
+            {"emoji": "😨", "word": "scared", "say": "Scared. When we feel scared, we hold a grown-up's hand."},
+            {"emoji": "😴", "word": "sleepy", "say": "Sleepy. Yawn! Time for a rest."},
+            {"emoji": "🤪", "word": "silly", "say": "Silly! Make your silliest face!"},
+        ],
+    },
+    {
+        "slug": "yummy-colours",
+        "title": "Yummy colours",
+        "topic": "nutrition",
+        "min_age": 2,
+        "max_age": 5,
+        "kind": "pointsay",
+        "body": "Foods come in lots of colours. Tap one and say it!",
+        "activity": [
+            {"emoji": "🍎", "word": "apple", "say": "Apple! A red, crunchy apple."},
+            {"emoji": "🍌", "word": "banana", "say": "Banana! Yellow and soft. Peel, peel, peel!"},
+            {"emoji": "🥕", "word": "carrot", "say": "Carrot! Orange and crunchy. Munch, munch!"},
+            {"emoji": "🥦", "word": "broccoli", "say": "Broccoli! It looks like a little green tree."},
+            {"emoji": "🍇", "word": "grapes", "say": "Grapes! Small and purple. Pop!"},
+            {"emoji": "🥛", "word": "milk", "say": "Milk! Milk helps make strong teeth and bones."},
+        ],
+    },
+    {
+        "slug": "wash-hands-song",
+        "title": "Bubbly hand wash",
+        "topic": "hygiene",
+        "min_age": 2,
+        "max_age": 5,
+        "kind": "routine",
+        "body": "Wash hands together, step by step. The bubbles take away the germs!",
+        "activity": [
+            {"emoji": "💧", "text": "Wet your hands", "say": "First, wet your hands with water."},
+            {"emoji": "🧼", "text": "Soap, soap, soap!", "say": "Now some soap. Squish!"},
+            {"emoji": "👐", "text": "Rub, rub, rub", "say": "Rub your hands. Fronts, backs, and between your fingers. Let's count together!", "seconds": 20},
+            {"emoji": "🚿", "text": "Rinse the bubbles", "say": "Rinse the bubbles away. Bye bye germs!"},
+            {"emoji": "🧻", "text": "Dry your hands", "say": "Dry your hands with a towel. All clean! Well done!"},
+        ],
+    },
+    {
+        "slug": "brush-teeth",
+        "title": "Brushy brushy teeth",
+        "topic": "hygiene",
+        "min_age": 2,
+        "max_age": 6,
+        "kind": "routine",
+        "body": "Two minutes of brushing keeps teeth strong. A grown-up helps!",
+        "activity": [
+            {"emoji": "🪥", "text": "A tiny bit of toothpaste", "say": "A tiny bit of toothpaste, as small as a pea."},
+            {"emoji": "⬆️", "text": "Brush the top teeth", "say": "Brush your top teeth. Little circles, round and round!", "seconds": 60},
+            {"emoji": "⬇️", "text": "Brush the bottom teeth", "say": "Now the bottom teeth. Round and round!", "seconds": 60},
+            {"emoji": "💦", "text": "Spit it out", "say": "Spit it out. Sparkly teeth! Great job!"},
+        ],
+    },
+    {
+        "slug": "bedtime-routine",
+        "title": "Sleepy time",
+        "topic": "sleep",
+        "min_age": 2,
+        "max_age": 6,
+        "kind": "routine",
+        "body": "Doing the same things every night helps your body get ready for sleep.",
+        "activity": [
+            {"emoji": "🛁", "text": "Bath or wash", "say": "Bath time, or a warm wash."},
+            {"emoji": "👕", "text": "Pyjamas on", "say": "Put on your cosy pyjamas."},
+            {"emoji": "🪥", "text": "Brush teeth", "say": "Brush your teeth."},
+            {"emoji": "📖", "text": "Story time", "say": "Choose a story to read together."},
+            {"emoji": "🤗", "text": "Cuddle", "say": "A big cuddle."},
+            {"emoji": "🌙", "text": "Lights off, sleep tight", "say": "Lights off. Good night, sleep tight!"},
+        ],
+    },
+]
+
+
 def seed_content(db: Session) -> None:
-    existing = set(db.scalars(select(ContentModule.slug)))
-    for m in MODULES:
-        if m["slug"] not in existing:
-            db.add(ContentModule(**m))
+    """Adds new modules and keeps existing ones in step with the text here (ages, wording, activities)."""
+    existing = {m.slug: m for m in db.scalars(select(ContentModule))}
+    for spec in [*MODULES, *ACTIVITIES]:
+        row = existing.get(spec["slug"])
+        if row is None:
+            db.add(ContentModule(**spec))
+            continue
+        for k, v in {"max_age": None, "sex": None, "requires_milestone": None, "kind": "read", "activity": [], "quiz": [], **spec}.items():
+            if getattr(row, k) != v:
+                setattr(row, k, v)
     db.commit()

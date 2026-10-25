@@ -18,6 +18,3 @@ export const MASCOTS: Mascot[] = [
 
 export const mascotOf = (key: string | null | undefined, teen = false): Mascot =>
   MASCOTS.find((m) => m.key === key) ?? (teen ? MASCOTS[10] : MASCOTS[0]);
-
-/** Teens get the calm "Guide" look; younger children the warm, playful one. */
-export const isTeen = (age: number) => age >= 13;
