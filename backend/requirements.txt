@@ -12,3 +12,4 @@ apscheduler>=3.10,<4
 anthropic>=2.2
 pytest>=8
 alembic>=1.13
+psycopg[binary]>=3.2
