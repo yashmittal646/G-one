@@ -113,7 +113,7 @@ function KidNav() {
   const items: Item[] =
     stage.key === "tot" ? [home, games, words, me]
       : stage.key === "little" ? [home, games, learn, words, buddy]
-        : stage.key === "early" ? [home, learn, games, words, buddy]
+        : stage.key === "early" || stage.key === "middle" ? [home, learn, games, words, buddy]
           : [home, learn, words, buddy, me];
   return (
     <nav className="k-card fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md p-1.5" aria-label="Child window">
