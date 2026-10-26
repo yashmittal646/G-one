@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, Home, Lock, MessageCircleHeart, Sparkles, UserRound } from "lucide-react";
+import { BookOpen, Gamepad2, Home, Lock, MessageCircleHeart, Sparkles, UserRound } from "lucide-react";
 import { type FormEvent, type ReactNode, useCallback, useMemo, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { ApiError, type Profile } from "../../api/client";
@@ -8,6 +8,7 @@ import { type WordCard, useEnglish, useExitKidMode } from "../../api/queries5";
 import { cx } from "../../components/app/ui";
 import { useAuthActions, useSession } from "../../lib/auth";
 import { firstName } from "../../lib/format";
+import { tidyName } from "../../lib/theme";
 import { useSpeech } from "../../lib/speech";
 import { WordSheet } from "./Glossary";
 import { type Kid, KidContext, useKid } from "./KidContext";
@@ -35,7 +36,7 @@ export function KidLayout() {
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (loading || (id && profile.isLoading)) return <div className="kid min-h-svh" style={paletteStyle(null)} />;
   if (!id || !profile.data || profile.data.window !== "child") return <Navigate to="/app" replace />;
-  return <KidShell p={profile.data} kidMode={session.kind === "child"} />;
+  return <KidShell p={{ ...profile.data, display_name: tidyName(profile.data.display_name) }} kidMode={session.kind === "child"} />;
 }
 
 function KidShell({ p, kidMode }: { p: Profile; kidMode: boolean }) {
@@ -85,11 +86,11 @@ function KidShell({ p, kidMode }: { p: Profile; kidMode: boolean }) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, ease: EASE }}
-              className={cx("mx-auto max-w-3xl px-5 pt-6", stage.togetherMode ? "pb-12" : "pb-32")}
+              className="mx-auto max-w-3xl px-5 pb-32 pt-6"
             >
               <Outlet />
             </motion.main>
-            {!stage.togetherMode && <KidNav />}
+            <KidNav />
           </>
         )}
         <WordSheet word={word} onClose={() => setWord(null)} />
@@ -99,15 +100,21 @@ function KidShell({ p, kidMode }: { p: Profile; kidMode: boolean }) {
   );
 }
 
+/** The menu changes with age: toddlers get games, older children get lessons and the chat. */
 function KidNav() {
   const { mascot, stage } = useKid();
-  const items: [string, string, ReactNode, boolean?][] = [
-    ["/kid", "Home", <Home size={22} key="h" />, true],
-    ["/kid/learn", stage.reads ? "Learn" : "Play", <BookOpen size={22} key="l" />],
-    ["/kid/words", "Words", <Sparkles size={22} key="w" />],
-    ...(stage.chat !== "none" ? [["/kid/buddy", mascot.name, <MessageCircleHeart size={22} key="b" />] as [string, string, ReactNode]] : []),
-    ["/kid/me", "Me", <UserRound size={22} key="m" />],
-  ];
+  type Item = [string, string, ReactNode, boolean?];
+  const home: Item = ["/kid", "Home", <Home size={22} key="h" />, true];
+  const games: Item = ["/kid/games", "Games", <Gamepad2 size={22} key="g" />];
+  const learn: Item = ["/kid/learn", stage.reads ? "Learn" : "Activities", <BookOpen size={22} key="l" />];
+  const words: Item = ["/kid/words", "Words", <Sparkles size={22} key="w" />];
+  const buddy: Item = ["/kid/buddy", mascot.name, <MessageCircleHeart size={22} key="b" />];
+  const me: Item = ["/kid/me", "Me", <UserRound size={22} key="m" />];
+  const items: Item[] =
+    stage.key === "tot" ? [home, games, words, me]
+      : stage.key === "little" ? [home, games, learn, words, buddy]
+        : stage.key === "early" ? [home, learn, games, words, buddy]
+          : [home, learn, words, buddy, me];
   return (
     <nav className="k-card fixed inset-x-3 bottom-3 z-40 mx-auto flex max-w-md p-1.5" aria-label="Child window">
       {items.map(([to, label, icon, end]) => (

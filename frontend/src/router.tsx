@@ -23,6 +23,8 @@ const KidLesson = lazy(() => import("./pages/kid/Learn").then((m) => ({ default:
 const KidWords = lazy(() => import("./pages/kid/Words"));
 const KidChat = lazy(() => import("./pages/kid/KidChat"));
 const KidMe = lazy(() => import("./pages/kid/Me"));
+const KidGames = lazy(() => import("./pages/kid/Games"));
+const KidGame = lazy(() => import("./pages/kid/Games").then((m) => ({ default: m.GamePage })));
 
 /** Logged-in visitors skip login/signup and go straight to their space. */
 function GuestOnly({ children }: { children: ReactNode }) {
@@ -52,6 +54,8 @@ export const router = createBrowserRouter([
       { path: "words", element: <Suspense fallback={null}><KidWords /></Suspense> },
       { path: "buddy", element: <Suspense fallback={null}><KidChat /></Suspense> },
       { path: "me", element: <Suspense fallback={null}><KidMe /></Suspense> },
+      { path: "games", element: <Suspense fallback={null}><KidGames /></Suspense> },
+      { path: "games/:key", element: <Suspense fallback={null}><KidGame /></Suspense> },
       { path: "*", element: <Navigate to="/kid" replace /> },
     ],
   },

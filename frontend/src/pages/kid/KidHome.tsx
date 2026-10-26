@@ -9,6 +9,7 @@ import { cx, Skeleton } from "../../components/app/ui";
 import { firstName, isoToday, slotLabel } from "../../lib/format";
 import { SpeakButton } from "./Glossary";
 import { useKid } from "./KidContext";
+import { GameTiles, useGames } from "./Games";
 import { KCard, KLabel, KTitle, moduleEmoji } from "./kit";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -33,7 +34,9 @@ export default function KidHome() {
           {stage.mood > 0 && <MoodCheck />}
         </div>
       )}
+      {!stage.reads && <GamesSection title="Games" />}
       {!stage.reads && <PlayTiles />}
+      {stage.reads && <GamesSection title="Quick games" limit={2} />}
       {stage.chat !== "none" && <AskBuddy />}
     </div>
   );
@@ -68,7 +71,11 @@ function TotHome() {
       </motion.header>
       <p className="k-soft rounded-2xl px-4 py-3 text-[14.5px] font-bold">Play together: hold the phone with {name} and tap a picture. Everything is said out loud.</p>
       <FirstWords />
-      <PlayTiles big />
+      <GamesSection title="Games" />
+      <section>
+        <h2 className="mb-3 text-[20px] font-extrabold">Let's do it together</h2>
+        <PlayTiles big />
+      </section>
       <button onClick={() => speech.stop()} className="sr-only">Stop sound</button>
     </div>
   );
@@ -94,6 +101,20 @@ function FirstWords() {
       </div>
       <Link to="/kid/words" className="k-btn mt-5 flex h-12 items-center justify-center rounded-full text-[16px] font-extrabold">Find the picture game</Link>
     </KCard>
+  );
+}
+
+function GamesSection({ title, limit = 4 }: { title: string; limit?: number }) {
+  const games = useGames();
+  if (!games.length) return null;
+  return (
+    <section>
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-[20px] font-extrabold">{title}</h2>
+        {games.length > limit && <Link to="/kid/games" className="k-accent text-[15px] font-extrabold">All {games.length} →</Link>}
+      </div>
+      <GameTiles limit={limit} />
+    </section>
   );
 }
 

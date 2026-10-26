@@ -23,6 +23,7 @@ export default function MePage() {
   return (
     <div className="space-y-4">
       <KTitle>{stage.togetherMode ? `${firstName(p.display_name)}'s space` : firstName(p.display_name)}</KTitle>
+      {stage.togetherMode && <p className="k-muted -mt-2 text-[15px] font-bold">For grown-ups: choose what {firstName(p.display_name)} sees. Tap Games or Home below to play.</p>}
       <MySpace />
       <Language />
       {showCycle && <Periods />}
