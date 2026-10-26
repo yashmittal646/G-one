@@ -400,6 +400,267 @@ function MusicPad({ onWin }: GameProps) {
   );
 }
 
+/** Flip two cards at a time to find the pairs. Pictures come from what they love. */
+function MemoryPairs({ onWin }: GameProps) {
+  const { p, loves } = useKid();
+  const { pop, yay, say } = useSounds();
+  const pairs = p.age <= 5 ? 3 : 6;
+  const [cards] = useState(() => {
+    const pool = [...new Set([...loves.map((l) => l.emoji), "🍎", "⭐", "🐶", "🚗", "🌸", "🎈", "🐟", "🦋"])].slice(0, pairs);
+    return shuffle([...pool, ...pool]).map((emoji, id) => ({ id, emoji }));
+  });
+  const [open, setOpen] = useState<number[]>([]);
+  const [matched, setMatched] = useState<Set<string>>(new Set());
+  const busy = open.length === 2;
+
+  const flip = (id: number) => {
+    if (busy || open.includes(id) || matched.has(cards[id].emoji)) return;
+    pop();
+    const next = [...open, id];
+    setOpen(next);
+    if (next.length < 2) return;
+    const [a, b] = next.map((x) => cards[x].emoji);
+    if (a === b) {
+      const m = new Set(matched).add(a);
+      setTimeout(() => {
+        yay();
+        setMatched(m);
+        setOpen([]);
+        if (m.size === pairs) { say("You found all the pairs!"); setTimeout(onWin, 1200); } else say("A pair!");
+      }, 450);
+    } else setTimeout(() => setOpen([]), 900);
+  };
+
+  return (
+    <div>
+      <p className="mb-4 text-center text-[22px] font-extrabold">Find the pairs! {matched.size} / {pairs}</p>
+      <div className={cx("grid gap-3", pairs === 3 ? "grid-cols-3" : "grid-cols-4")}>
+        {cards.map((c) => {
+          const shown = open.includes(c.id) || matched.has(c.emoji);
+          return (
+            <motion.button key={c.id} onClick={() => flip(c.id)} aria-label={shown ? c.emoji : "Hidden card"}
+              animate={shown ? { scale: [0.88, 1.06, 1] } : { scale: 1 }} transition={{ duration: 0.3 }}
+              className={cx("k-card grid aspect-square place-items-center text-[44px]", shown ? "" : "k-accent-bg", matched.has(c.emoji) && "opacity-60")}>
+              {shown ? c.emoji : "?"}
+            </motion.button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const SHAPES: [string, string][] = [["circle", "M50 10a40 40 0 1 0 0.01 0Z"], ["square", "M14 14h72v72H14Z"], ["triangle", "M50 10 90 88H10Z"], ["star", "M50 6l12 30h32l-26 19 10 32-28-20-28 20 10-32L6 36h32Z"], ["heart", "M50 88 14 52C2 40 6 18 26 16c12-1 20 8 24 16 4-8 12-17 24-16 20 2 24 24 12 36Z"]];
+const SHAPE_COLOURS = ["#e53935", "#1e88e5", "#43a047", "#fb8c00", "#8e24aa"];
+
+/** "Where does the circle go?" Tap the matching outline. */
+function ShapeMatch({ onWin }: GameProps) {
+  const { say, pop, yay } = useSounds();
+  const [round, setRound] = useState(0);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const [rounds] = useState(() => Array.from({ length: 5 }, () => {
+    const opts = shuffle(SHAPES).slice(0, 3);
+    return { target: pick(opts), colour: pick(SHAPE_COLOURS), options: opts };
+  }));
+  const r = rounds[round];
+  useEffect(() => { say(`Where does the ${r.target[0]} go?`); }, [round]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tap = (s: [string, string]) => {
+    if (s[0] === r.target[0]) {
+      yay();
+      say(`Yes! The ${s[0]}!`);
+      setTimeout(() => (round + 1 >= 5 ? onWin() : setRound(round + 1)), 1000);
+    } else {
+      pop();
+      setWrong(s[0]);
+      say(`That's a ${s[0]}.`);
+      setTimeout(() => setWrong(null), 600);
+    }
+  };
+  return (
+    <div>
+      <div className="k-card mb-5 grid place-items-center py-6">
+        <svg viewBox="0 0 100 100" className="h-32 w-32"><path d={r.target[1]} fill={r.colour} stroke="var(--k-ink)" strokeWidth="4" strokeLinejoin="round" /></svg>
+        <p className="mt-2 text-[20px] font-extrabold">Where does the {r.target[0]} go? {"⭐".repeat(round)}</p>
+      </div>
+      <div className="grid grid-cols-3 gap-4">
+        {r.options.map((s) => (
+          <motion.button key={s[0]} onClick={() => tap(s)} whileTap={{ scale: 0.9 }} animate={wrong === s[0] ? { x: [0, -8, 8, -5, 5, 0] } : {}} aria-label={s[0]}
+            className="k-card grid aspect-square place-items-center">
+            <svg viewBox="0 0 100 100" className="h-20 w-20"><path d={s[1]} fill="none" stroke="var(--k-ink)" strokeWidth="5" strokeDasharray="10 7" strokeLinejoin="round" /></svg>
+          </motion.button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const WEATHER: { sky: string; name: string; right: [string, string]; wrong: [string, string][]; say: string }[] = [
+  { sky: "☀️", name: "sunny", right: ["🧢", "a sun hat"], wrong: [["🧣", "a scarf"], ["☂️", "an umbrella"]], say: "It's sunny and hot! A sun hat keeps the sun off. And drink water!" },
+  { sky: "🌧️", name: "rainy", right: ["☂️", "an umbrella"], wrong: [["🕶️", "sunglasses"], ["🩴", "flip-flops"]], say: "It's raining! An umbrella keeps you dry." },
+  { sky: "❄️", name: "cold", right: ["🧥", "a warm coat"], wrong: [["🩳", "shorts"], ["🧢", "a sun hat"]], say: "Brrr, it's cold! A warm coat keeps you cosy." },
+  { sky: "🌬️", name: "windy", right: ["🧣", "a scarf"], wrong: [["🩴", "flip-flops"], ["🕶️", "sunglasses"]], say: "It's windy! A scarf keeps your neck warm." },
+];
+
+/** Look at the weather, pick what to wear. */
+function DressWeather({ onWin }: GameProps) {
+  const { say, pop, yay } = useSounds();
+  const [order] = useState(() => shuffle(WEATHER));
+  const [i, setI] = useState(0);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const w = order[i];
+  const [choices, setChoices] = useState(() => shuffle([order[0].right, ...order[0].wrong]));
+  useEffect(() => { say(`It's ${w.name}! What should we wear?`); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tap = (c: [string, string]) => {
+    if (c[0] === w.right[0]) {
+      yay();
+      say(w.say);
+      setTimeout(() => {
+        if (i + 1 >= order.length) return onWin();
+        setChoices(shuffle([order[i + 1].right, ...order[i + 1].wrong]));
+        setI(i + 1);
+      }, 2200);
+    } else {
+      pop();
+      setWrong(c[0]);
+      say(`Hmm, ${c[1]}? Not today!`);
+      setTimeout(() => setWrong(null), 700);
+    }
+  };
+  return (
+    <div>
+      <div className="k-card mb-5 grid place-items-center py-6">
+        <motion.span key={i} initial={{ scale: 0.5 }} animate={{ scale: 1 }} className="text-[100px] leading-none">{w.sky}</motion.span>
+        <p className="mt-2 text-[22px] font-extrabold">It's {w.name}! What should we wear?</p>
+      </div>
+      <div className="grid grid-cols-3 gap-4">
+        {choices.map((c) => (
+          <motion.button key={c[0]} onClick={() => tap(c)} whileTap={{ scale: 0.9 }} animate={wrong === c[0] ? { x: [0, -8, 8, -5, 5, 0] } : {}} aria-label={c[1]}
+            className="k-card grid aspect-square place-items-center text-[60px]">{c[0]}</motion.button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const MOVES: [string, string][] = [
+  ["👃", "Touch your nose!"], ["👏", "Clap your hands!"], ["🦶", "Stamp your feet!"], ["🙌", "Hands up high!"],
+  ["👂", "Touch your ears!"], ["🦘", "Jump like a kangaroo!"], ["🌀", "Spin around slowly!"], ["😝", "Make a silly face!"],
+];
+
+/** The buddy calls out a move; do it, then tap Done. Gets little ones moving. */
+function BuddySays({ onWin }: GameProps) {
+  const { mascot } = useKid();
+  const { say, yay } = useSounds();
+  const [moves] = useState(() => shuffle(MOVES).slice(0, 5));
+  const [i, setI] = useState(0);
+  const m = moves[i];
+  useEffect(() => { say(`${mascot.name} says: ${m[1]}`); }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="text-center">
+      <div className="k-card grid place-items-center py-8">
+        <span className="text-[44px]">{mascot.emoji}</span>
+        <p className="k-muted mt-1 text-[16px] font-bold">{mascot.name} says…</p>
+        <motion.span key={i} initial={{ scale: 0.4, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="mt-3 text-[110px] leading-none">{m[0]}</motion.span>
+        <p className="mt-3 text-[26px] font-extrabold">{m[1]}</p>
+      </div>
+      <button onClick={() => { yay(); if (i + 1 >= moves.length) onWin(); else setI(i + 1); }} className="k-btn mt-5 flex h-16 w-full items-center justify-center rounded-full text-[20px] font-extrabold">
+        I did it! {"⭐".repeat(i + 1)}
+      </button>
+    </div>
+  );
+}
+
+const PLATE: [string, string, boolean][] = [
+  ["🍎", "apple", true], ["🥦", "broccoli", true], ["🍚", "rice and dal", true], ["🥛", "milk", true], ["🥕", "carrot", true], ["🍌", "banana", true], ["🥚", "egg", true], ["🫓", "roti", true],
+  ["🍬", "sweets", false], ["🍟", "chips", false], ["🥤", "fizzy drink", false], ["🍩", "doughnut", false], ["🍫", "chocolate", false], ["🍦", "ice cream", false],
+];
+
+/** Sort food into "every day" and "sometimes". No food is "bad": treats are fine sometimes. */
+function EverydaySometimes({ onWin }: GameProps) {
+  const { say, pop, yay } = useSounds();
+  const [items] = useState(() => shuffle(PLATE).slice(0, 8));
+  const [i, setI] = useState(0);
+  const [score, setScore] = useState(0);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const it = items[i];
+  const answer = (everyday: boolean) => {
+    if (feedback) return;
+    const ok = everyday === it[2];
+    if (ok) { yay(); setScore((s) => s + 1); } else pop();
+    const line = it[2] ? `${it[1]} is an every day food. It helps you grow!` : `${it[1]} is a sometimes treat. Fine now and then!`;
+    setFeedback(`${ok ? "Yes! " : ""}${line}`);
+    say(`${ok ? "Yes! " : ""}${line}`);
+    setTimeout(() => { setFeedback(null); if (i + 1 >= items.length) onWin(); else setI(i + 1); }, 1900);
+  };
+  return (
+    <div>
+      <p className="mb-3 text-center text-[20px] font-extrabold">Every day, or sometimes? <span className="k-accent">{score}</span>/{items.length}</p>
+      <div className="k-card mb-4 grid min-h-[230px] place-items-center p-6 text-center">
+        <motion.span key={i} initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="text-[96px] leading-none">{it[0]}</motion.span>
+        <p className="mt-2 text-[22px] font-extrabold capitalize">{it[1]}</p>
+        {feedback && <p className="k-muted mt-2 text-[15px] font-bold">{feedback}</p>}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <button onClick={() => answer(true)} className="k-btn h-16 rounded-full text-[17px] font-extrabold">🌞 Every day</button>
+        <button onClick={() => answer(false)} className="k-btn k-btn-quiet h-16 rounded-full text-[17px] font-extrabold">🎉 Sometimes</button>
+      </div>
+    </div>
+  );
+}
+
+const FACTS: [string, boolean, string][] = [
+  ["Your heart is a muscle.", true, "It's a muscle that pumps blood all day, even when you sleep."],
+  ["Antibiotics cure colds.", false, "Colds are caused by viruses. Antibiotics only work on bacteria."],
+  ["You should wash your hands for about 20 seconds.", true, "That's about two 'Happy Birthday' songs."],
+  ["Teenagers need about 8 to 10 hours of sleep.", true, "Sleep helps your brain learn and your body grow."],
+  ["Sugary drinks are good for your teeth.", false, "Sugar feeds the germs that make holes in teeth."],
+  ["Vaccines help your body learn to fight germs.", true, "They train your immune system without you getting the illness."],
+  ["You only need to brush your teeth once a week.", false, "Brush twice a day, morning and night."],
+  ["Your bones keep growing until your late teens or twenties.", true, "Calcium, vitamin D and moving about help them grow strong."],
+  ["Feeling sad sometimes means something is wrong with you.", false, "Everyone feels sad sometimes. Talking to someone you trust helps."],
+  ["Drinking water helps you think clearly.", true, "Even a little dehydration can make it harder to concentrate."],
+  ["It's safe to share passwords with online friends.", false, "Keep passwords private, even from friends."],
+  ["Exercise can improve your mood.", true, "Moving your body releases chemicals that help you feel good."],
+];
+
+/** Quick true-or-false health facts for older children. */
+function TrueOrFalse({ onWin }: GameProps) {
+  const { pop, yay } = useSounds();
+  const [qs] = useState(() => shuffle(FACTS).slice(0, 6));
+  const [i, setI] = useState(0);
+  const [score, setScore] = useState(0);
+  const [picked, setPicked] = useState<boolean | null>(null);
+  const q = qs[i];
+  const answer = (v: boolean) => {
+    if (picked !== null) return;
+    setPicked(v);
+    if (v === q[1]) { yay(); setScore((s) => s + 1); } else pop();
+  };
+  return (
+    <div>
+      <p className="mb-3 text-center text-[18px] font-extrabold">Question {i + 1} of {qs.length} · <span className="k-accent">{score}</span> right</p>
+      <div className="k-card mb-4 min-h-[180px] p-6">
+        <p className="text-[22px] font-extrabold leading-snug">{q[0]}</p>
+        {picked !== null && (
+          <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={cx("mt-4 text-[16px] font-bold", picked === q[1] ? "k-good" : "k-bad")}>
+            {picked === q[1] ? "Right! " : `It's ${q[1] ? "true" : "false"}. `}<span className="text-[var(--k-ink)]">{q[2]}</span>
+          </motion.p>
+        )}
+      </div>
+      {picked === null ? (
+        <div className="grid grid-cols-2 gap-3">
+          <button onClick={() => answer(true)} className="k-btn h-16 rounded-full text-[18px] font-extrabold">True</button>
+          <button onClick={() => answer(false)} className="k-btn k-btn-quiet h-16 rounded-full text-[18px] font-extrabold">False</button>
+        </div>
+      ) : (
+        <button onClick={() => { if (i + 1 >= qs.length) onWin(); else { setI(i + 1); setPicked(null); } }} className="k-btn h-16 w-full rounded-full text-[18px] font-extrabold">
+          {i + 1 >= qs.length ? `Finish · ${score}/${qs.length}` : "Next"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- catalogue
 
 type Game = { key: string; title: string; emoji: string; min: number; max: number; tags: string[]; C: (p: GameProps) => ReactNode };
@@ -414,6 +675,12 @@ export const GAMES: Game[] = [
   { key: "teeth", title: "Sparkly teeth", emoji: "🦷", min: 2, max: 8, tags: [], C: SparklyTeeth },
   { key: "colours", title: "Find the colour", emoji: "🎨", min: 2, max: 5, tags: ["art"], C: FindColour },
   { key: "counting", title: "Let's count", emoji: "🔢", min: 2, max: 6, tags: ["science"], C: Counting },
+  { key: "shapes", title: "Shape match", emoji: "🔷", min: 2, max: 5, tags: ["art", "science"], C: ShapeMatch },
+  { key: "buddy-says", title: "Buddy says", emoji: "👃", min: 2, max: 6, tags: ["dance", "sports"], C: BuddySays },
+  { key: "memory", title: "Memory pairs", emoji: "🃏", min: 3, max: 8, tags: ["animals", "stories"], C: MemoryPairs },
+  { key: "weather", title: "Dress for the weather", emoji: "☔", min: 3, max: 7, tags: ["nature"], C: DressWeather },
+  { key: "everyday", title: "Every day or sometimes?", emoji: "🥗", min: 5, max: 11, tags: ["cooking", "sports"], C: EverydaySometimes },
+  { key: "true-false", title: "True or false?", emoji: "✅", min: 8, max: 14, tags: ["science"], C: TrueOrFalse },
 ];
 
 /** Games for this age, the ones matching what they love first. */
@@ -450,7 +717,7 @@ export default function GamesPage() {
   return (
     <div>
       <KTitle>Games</KTitle>
-      <p className="k-muted mb-5 mt-2 text-[16px] font-bold">{games.length ? `Pick a game, ${firstName(tidyName(p.display_name))}!` : "Games are for little ones. Try the word game instead!"}</p>
+      <p className="k-muted mb-5 mt-2 text-[16px] font-bold">{games.length ? `Pick a game, ${firstName(tidyName(p.display_name))}!` : "No games here yet. Try the word game instead!"}</p>
       {games.length ? <GameTiles /> : <Link to="/kid/words" className="k-btn inline-flex h-12 items-center rounded-full px-6 font-extrabold">Word game</Link>}
     </div>
   );

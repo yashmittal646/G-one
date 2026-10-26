@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { type WordCard, useLearnWord } from "../../api/queries5";
 import { cx } from "../../components/app/ui";
-import { useCanSpeak } from "../../lib/speech";
+import { useCanSpeak, useSpeaking } from "../../lib/speech";
 import { useKid } from "./KidContext";
 import { kidLook } from "./look";
 
@@ -46,9 +46,10 @@ export function useGlossWrap() {
 
 export function SpeakButton({ id, text, locale, label, className }: { id: string; text: string; locale?: string; label: string; className?: string }) {
   const { speech } = useKid();
+  const speaking = useSpeaking();
   const can = useCanSpeak(locale ?? "en-IN");
   if (!speech.supported || !can) return null;
-  const on = speech.speaking === id;
+  const on = speaking === id;
   return (
     <button
       type="button"

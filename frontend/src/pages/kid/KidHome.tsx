@@ -249,7 +249,7 @@ function Medicines() {
               const taken = d.status === "taken";
               return (
                 <li key={d.medication_id + d.slot}>
-                  <button disabled={taken || log.isPending}
+                  <button disabled={taken}
                     onClick={() => log.mutate({ medicationId: d.medication_id, body: { scheduled_on: today, slot: d.slot, status: "taken" } }, { onSuccess: () => toast.success("Well done!") })}
                     className={cx("flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left", taken ? "k-good-bg" : "k-soft")}>
                     <span className={cx("grid h-10 w-10 shrink-0 place-items-center rounded-full border-[2.5px]", taken ? "border-transparent bg-[var(--k-good)] text-white" : "border-dashed border-[var(--k-faint)]")}>

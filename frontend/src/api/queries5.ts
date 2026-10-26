@@ -1,5 +1,5 @@
 /** Phase 5 data: the child window - buddy & language, lessons, English words, mood, periods, privacy, kid mode. */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, type QueryKey, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, call, type Schemas } from "./client";
 import { keys, useRefreshPerson } from "./queries";
 
@@ -12,13 +12,45 @@ export type CycleInsights = Schemas["CycleInsights"];
 const pid = (id: string) => ({ path: { profile_id: id } });
 const k = (id: string, name: string) => [...keys.person(id), name] as const;
 
+/** Show a change on screen at once and save in the background (the server is ~0.7 s away); undo if the save fails. */
+export function optimistic<V, T>(qc: QueryClient, key: QueryKey, apply: (old: T, v: V) => T) {
+  const mutationKey = ["save", ...key];
+  return {
+    mutationKey,
+    onMutate: async (v: V) => {
+      await qc.cancelQueries({ queryKey: key });
+      const before = qc.getQueryData<T>(key);
+      if (before !== undefined) qc.setQueryData<T>(key, apply(before, v));
+      return { before };
+    },
+    onError: (_e: unknown, _v: V, ctx?: { before?: T }) => {
+      if (ctx?.before !== undefined) qc.setQueryData(key, ctx.before);
+    },
+    // Refresh from the server once the last pending save of this kind is done (an earlier one finishing
+    // first would otherwise flash an older value).
+    onSettled: () => {
+      if (qc.isMutating({ mutationKey }) <= 1) qc.invalidateQueries({ queryKey: key });
+    },
+  };
+}
+
 // ---------------------------------------------------------------- preferences
 
 export function useSetPreferences(id: string) {
+  const qc = useQueryClient();
   const refresh = useRefreshPerson();
+  const o = optimistic<Schemas["PreferencesIn"], Schemas["ProfileOut"]>(qc, [...keys.person(id), "profile"], (old, body) => ({
+    ...old,
+    ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== null && v !== undefined)),
+  }));
   return useMutation({
     mutationFn: (body: Schemas["PreferencesIn"]) => call(api.PATCH("/profiles/{profile_id}/preferences", { params: pid(id), body })),
-    onSuccess: () => refresh(id),
+    scope: { id: `prefs-${id}` },
+    onMutate: o.onMutate,
+    onError: o.onError,
+    onSuccess: (p) => qc.setQueryData([...keys.person(id), "profile"], p),
+    // A new language or interests change words and lessons too.
+    onSettled: () => refresh(id),
   });
 }
 
@@ -32,7 +64,8 @@ export function useSaveProgress(id: string) {
   return useMutation({
     mutationFn: ({ moduleId, status, score }: { moduleId: string; status: "started" | "completed"; score?: number }) =>
       call(api.POST("/profiles/{profile_id}/modules/{module_id}/progress", { params: { path: { profile_id: id, module_id: moduleId } }, body: { status, score } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: k(id, "modules") }),
+    ...optimistic<{ moduleId: string; status: string }, Module[]>(qc, k(id, "modules"), (old, v) =>
+      old.map((m) => (m.id === v.moduleId && m.status !== "completed" ? { ...m, status: v.status } : m))),
   });
 }
 
@@ -45,7 +78,14 @@ export function useLearnWord(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (word: string) => call(api.POST("/profiles/{profile_id}/english/learned", { params: pid(id), body: { word } })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: k(id, "english") }),
+    ...optimistic<string, English>(qc, k(id, "english"), (old, word) => {
+      if (old.learned.some((l) => l.word === word)) return old;
+      const card = old.today.word === word ? old.today : old.glossary.find((g) => g.word === word);
+      if (!card) return old;
+      const today = new Date().toISOString().slice(0, 10);
+      const firstToday = !old.learned.some((l) => l.learned_on === today);
+      return { ...old, today_learned: old.today_learned || word === old.today.word, streak: old.streak + (firstToday ? 1 : 0), learned: [{ ...card, learned_on: today }, ...old.learned] };
+    }),
   });
 }
 
@@ -58,7 +98,11 @@ export function useLogMood(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: Schemas["MoodIn"]) => call(api.PUT("/profiles/{profile_id}/mood", { params: pid(id), body })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: k(id, "mood") }),
+    scope: { id: `mood-${id}` }, // quick taps save in order, so the last face tapped is the one kept
+    ...optimistic<Schemas["MoodIn"], MoodSummary>(qc, k(id, "mood"), (old, body) => ({
+      ...old,
+      entries: [...old.entries.filter((e) => e.logged_on !== body.logged_on), { id: "pending", ...body, tags: body.tags ?? [] } as MoodSummary["entries"][number]],
+    })),
   });
 }
 
@@ -89,7 +133,8 @@ export function useSetPrivacy(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: Schemas["PrivacyIn"]) => call(api.PATCH("/profiles/{profile_id}/privacy", { params: pid(id), body })),
-    onSuccess: (data) => qc.setQueryData(k(id, "privacy"), data),
+    scope: { id: `privacy-${id}` },
+    ...optimistic<Schemas["PrivacyIn"], Schemas["PrivacyOut"]>(qc, k(id, "privacy"), (old, body) => ({ ...old, ...body } as Schemas["PrivacyOut"])),
   });
 }
 

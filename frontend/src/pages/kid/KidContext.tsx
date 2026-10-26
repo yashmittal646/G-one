@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Profile } from "../../api/client";
 import type { English, WordCard } from "../../api/queries5";
-import type { useSpeech } from "../../lib/speech";
+import type { speech } from "../../lib/speech";
 import type { Mascot } from "./mascots";
 import type { Interest } from "./personal";
 import type { Stage } from "./stages";
@@ -17,7 +17,7 @@ export type Kid = {
   /** Started by a grown-up on their device (under 14): leaving needs their password. */
   kidMode: boolean;
   english: English | undefined;
-  speech: ReturnType<typeof useSpeech>;
+  speech: typeof speech;
   openWord: (w: WordCard) => void;
 };
 

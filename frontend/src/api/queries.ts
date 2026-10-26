@@ -67,11 +67,24 @@ export function useAddChild() {
 }
 
 export function useLogDose(id: string) {
+  const qc = useQueryClient();
   const refresh = useRefreshPerson();
+  type V = { medicationId: string; body: Schemas["DoseIn"] };
+  type Doses = Schemas["DoseOut"][];
   return useMutation({
-    mutationFn: (v: { medicationId: string; body: Schemas["DoseIn"] }) =>
+    mutationFn: (v: V) =>
       call(api.POST("/profiles/{profile_id}/medications/{medication_id}/doses", { params: { path: { profile_id: id, medication_id: v.medicationId } }, body: v.body })),
-    onSuccess: () => refresh(id),
+    scope: { id: `doses-${id}` },
+    // The tick shows straight away; the save (and the person's other data) catches up behind it.
+    onMutate: async (v: V) => {
+      const key = keys.doses(id, v.body.scheduled_on);
+      await qc.cancelQueries({ queryKey: key });
+      const before = qc.getQueryData<Doses>(key);
+      if (before) qc.setQueryData<Doses>(key, before.map((d) => (d.medication_id === v.medicationId && d.slot === v.body.slot ? { ...d, status: v.body.status } : d)));
+      return { before, key };
+    },
+    onError: (_e, _v, ctx) => { if (ctx?.before) qc.setQueryData(ctx.key, ctx.before); },
+    onSettled: () => refresh(id),
   });
 }
 

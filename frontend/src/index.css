@@ -219,3 +219,12 @@
   }
   .k-gloss:hover, .k-gloss:focus-visible { background: var(--k-soft); outline: none; }
 }
+/* Taps respond immediately on phones: no double-tap-to-zoom wait, no grey flash, no accidental text selection. */
+.kid button, .kid a, .kid [role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Calm look has no ink outlines, so secondary buttons need a fill to read as buttons. */
+.kid-look-calm .k-btn-quiet { background: var(--k-soft); border-color: transparent; }

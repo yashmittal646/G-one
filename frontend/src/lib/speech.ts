@@ -1,6 +1,9 @@
 /** Read-aloud with the browser's built-in speech engine (free, works offline on most devices).
- * Reports the character being spoken so lessons can highlight words as they're read. */
-import { useCallback, useEffect, useRef, useState } from "react";
+ *
+ * It's a small store outside React on purpose: only the button that is speaking re-renders when speech starts or
+ * stops. (Keeping this in shared React state re-rendered the whole child window on every word, which made it lag,
+ * and an effect that spoke on render could loop forever.) */
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 const supported = typeof window !== "undefined" && "speechSynthesis" in window;
 
@@ -36,56 +39,53 @@ export function useCanSpeak(locale: string) {
   return supported && (locale.startsWith("en") ? true : !!pickVoice(voices, locale));
 }
 
+// ---- the store
+let current: string | null = null;
+const listeners = new Set<() => void>();
+const emit = (id: string | null) => {
+  current = id;
+  listeners.forEach((l) => l());
+};
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+function stop() {
+  if (!supported) return;
+  window.speechSynthesis.cancel();
+  if (current !== null) emit(null);
+}
+
+/** Say `text`. Calling again with the id that is already speaking stops it (a speaker button toggles). */
+function speak(id: string, text: string, { locale = "en-IN", rate = 0.92 }: { locale?: string; rate?: number } = {}) {
+  if (!supported) return;
+  window.speechSynthesis.cancel();
+  if (current === id) return emit(null);
+  // Read the words, not the markdown symbols.
+  const clean = text.replace(/\*\*|__|[*_`#>]/g, "").replace(/\n+/g, ". ");
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = locale;
+  u.rate = rate;
+  const voice = pickVoice(voicesNow(), locale);
+  if (voice) u.voice = voice;
+  u.onend = u.onerror = () => {
+    if (current === id) emit(null);
+  };
+  emit(id);
+  window.speechSynthesis.speak(u);
+}
+
+/** Stable for the life of the app: safe to put in context and effect dependencies. */
+export const speech = { supported, speak, stop };
+
+/** Which speaker button is talking right now (re-renders only the components that ask). */
+export const useSpeaking = () => useSyncExternalStore(subscribe, () => current, () => null);
+
+/** Kept for existing callers; stops talking when the page using it goes away. */
 export function useSpeech() {
-  const voices = useVoices();
-  const [speaking, setSpeaking] = useState<string | null>(null);
-  const [charIndex, setCharIndex] = useState(-1);
-  const current = useRef<string | null>(null);
-
-  const stop = useCallback(() => {
-    if (!supported) return;
-    current.current = null;
-    window.speechSynthesis.cancel();
-    setSpeaking(null);
-    setCharIndex(-1);
-  }, []);
-
-  const speak = useCallback(
-    (id: string, text: string, { locale = "en-IN", rate = 0.92 }: { locale?: string; rate?: number } = {}) => {
-      if (!supported) return;
-      window.speechSynthesis.cancel();
-      if (current.current === id) {
-        // Pressing the same button again stops it.
-        current.current = null;
-        setSpeaking(null);
-        setCharIndex(-1);
-        return;
-      }
-      // Read the words, not the markdown symbols.
-      const clean = text.replace(/\*\*|__|[*_`#>]/g, "").replace(/\n+/g, ". ");
-      const u = new SpeechSynthesisUtterance(clean);
-      u.lang = locale;
-      u.rate = rate;
-      const voice = pickVoice(voices, locale);
-      if (voice) u.voice = voice;
-      u.onboundary = (e) => e.name === "word" && current.current === id && setCharIndex(e.charIndex);
-      u.onend = u.onerror = () => {
-        if (current.current !== id) return;
-        current.current = null;
-        setSpeaking(null);
-        setCharIndex(-1);
-      };
-      current.current = id;
-      setSpeaking(id);
-      setCharIndex(0);
-      window.speechSynthesis.speak(u);
-    },
-    [voices],
-  );
-
-  useEffect(() => () => { if (supported) window.speechSynthesis.cancel(); }, []);
-
-  return { supported, speak, stop, speaking, charIndex };
+  useEffect(() => () => stop(), []);
+  return speech;
 }
 
 // ---------------------------------------------------------------- listening (talk instead of typing)

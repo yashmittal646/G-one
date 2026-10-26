@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { ArrowRight, Check, Flame, Sparkles, Trophy, Volume2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { WordCard } from "../../api/queries5";
 import { cx, Skeleton } from "../../components/app/ui";
 import { SpeakButton } from "./Glossary";
@@ -82,22 +82,20 @@ export default function WordsPage() {
 /** For children who don't read yet: hear a word, tap the right picture out of three. */
 function PictureGame({ words }: { words: WordCard[] }) {
   const { speech, english } = useKid();
-  const [round, setRound] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useState(0);
-  const ROUNDS = 6;
-  const rounds = useMemo(
-    () => shuffle(words).slice(0, ROUNDS).map((word) => ({ word, options: shuffle([word, ...shuffle(words.filter((w) => w.word !== word.word)).slice(0, 2)]) })),
-    [words, round],
-  );
+  // The rounds are fixed when a game starts: they must not reshuffle when anything re-renders.
+  const deal = () => shuffle(words).slice(0, 6).map((word) => ({ word, options: shuffle([word, ...shuffle(words.filter((w) => w.word !== word.word)).slice(0, 2)]) }));
+  const [rounds, setRounds] = useState(deal);
   const [i, setI] = useState(0);
   const r = rounds[i];
   const say = (w: WordCard) => speech.speak(`pg-${w.word}-${Date.now()}`, `Where is the ${w.word}?`, { rate: 0.85 });
 
+  // Ask each question once, when it appears.
   useEffect(() => {
     if (r) say(r.word);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [i, rounds]);
+  }, [r]);
 
   if (!words.length) return null;
   if (i >= rounds.length)
@@ -105,7 +103,7 @@ function PictureGame({ words }: { words: WordCard[] }) {
       <KCard className="text-center">
         <div className="text-[80px] leading-none">{score === rounds.length ? "🏆" : "🌟"}</div>
         <h2 className="mt-3 text-[28px] font-extrabold">{score} out of {rounds.length}!</h2>
-        <button onClick={() => { setI(0); setScore(0); setPicked(null); setRound((x) => x + 1); }} className="k-btn mx-auto mt-5 flex h-14 items-center rounded-full px-8 text-[18px] font-extrabold">Play again</button>
+        <button onClick={() => { setRounds(deal()); setI(0); setScore(0); setPicked(null); }} className="k-btn mx-auto mt-5 flex h-14 items-center rounded-full px-8 text-[18px] font-extrabold">Play again</button>
       </KCard>
     );
 
@@ -146,12 +144,9 @@ function PictureGame({ words }: { words: WordCard[] }) {
 
 function MeaningGame({ words, onExit }: { words: WordCard[]; onExit: () => void }) {
   const { english } = useKid();
-  const [seed, setSeed] = useState(0);
-  const rounds = useMemo(
-    () => shuffle(words).slice(0, 5).map((word) => ({ word, options: shuffle([word, ...shuffle(words.filter((w) => w.word !== word.word)).slice(0, 2)]) })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [words, seed],
-  );
+  // Fixed per game, so a background refresh of the word list can't reshuffle the questions mid-game.
+  const deal = () => shuffle(words).slice(0, 5).map((word) => ({ word, options: shuffle([word, ...shuffle(words.filter((w) => w.word !== word.word)).slice(0, 2)]) }));
+  const [rounds, setRounds] = useState(deal);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [score, setScore] = useState(0);
@@ -164,7 +159,7 @@ function MeaningGame({ words, onExit }: { words: WordCard[]; onExit: () => void 
         <p className="k-muted mt-1 text-[15px] font-semibold">{score === rounds.length ? "Every single one!" : "Play again to beat your score."}</p>
         <div className="mt-5 flex justify-center gap-2">
           <button onClick={onExit} className="k-btn k-btn-quiet h-12 rounded-full px-5 text-[15px] font-bold">Done</button>
-          <button onClick={() => { setI(0); setScore(0); setPicked(null); setSeed((x) => x + 1); }} className="k-btn h-12 rounded-full px-6 text-[15px] font-extrabold">Play again</button>
+          <button onClick={() => { setRounds(deal()); setI(0); setScore(0); setPicked(null); }} className="k-btn h-12 rounded-full px-6 text-[15px] font-extrabold">Play again</button>
         </div>
       </KCard>
     );
