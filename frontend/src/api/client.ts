@@ -102,6 +102,9 @@ export async function call<T>(p: Promise<{ data?: T; error?: unknown; response: 
   } catch {
     throw new ApiError("Can't reach the server. Is the backend running?", 0);
   }
+  // 502-504 come from the dev proxy (or a hosting gateway) when the backend itself is down.
+  if ([502, 503, 504].includes(result.response.status) && typeof (result.error as { detail?: unknown })?.detail !== "string")
+    throw new ApiError("Can't reach the server right now. Please make sure the backend is running, then try again.", result.response.status);
   if (result.error !== undefined || !result.response.ok) throw new ApiError(messageOf(result.error), result.response.status);
   return result.data as T;
 }
