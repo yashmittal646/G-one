@@ -153,6 +153,97 @@
       "HTTPBearer": []
      }
     ]
+   },
+   "patch": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Update Me",
+    "operationId": "update_me_auth_me_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MeUpdate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/auth/me/profile": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Start Own Profile",
+    "description": "For adults who skipped \"track my own health\" at signup.",
+    "operationId": "start_own_profile_auth_me_profile_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OwnProfileIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/auth/change-password": {
@@ -782,6 +873,55 @@
       }
      }
     }
+   },
+   "get": {
+    "tags": [
+     "profiles"
+    ],
+    "summary": "List Shares",
+    "operationId": "list_shares_profiles__profile_id__shares_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ShareOut"
+         },
+         "title": "Response List Shares Profiles  Profile Id  Shares Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/profiles/{profile_id}/shares/{grantee_user_id}": {
@@ -839,7 +979,7 @@
      "profiles"
     ],
     "summary": "Access Log",
-    "description": "Who looked at my records, and when.",
+    "description": "Who looked at my records, and when: one line per person per day.",
     "operationId": "access_log_profiles__profile_id__audit_get",
     "security": [
      {
@@ -862,7 +1002,13 @@
       "description": "Successful Response",
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AccessEntry"
+         },
+         "title": "Response Access Log Profiles  Profile Id  Audit Get"
+        }
        }
       }
      },
@@ -4776,6 +4922,51 @@
    }
   },
   "/profiles/{profile_id}/emergency-link": {
+   "get": {
+    "tags": [
+     "summary"
+    ],
+    "summary": "Get Emergency Link",
+    "operationId": "get_emergency_link_profiles__profile_id__emergency_link_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "profile_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Profile Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmergencyLinkState"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
    "post": {
     "tags": [
      "summary"
@@ -5949,6 +6140,44 @@
  },
  "components": {
   "schemas": {
+   "AccessEntry": {
+    "properties": {
+     "who": {
+      "type": "string",
+      "title": "Who"
+     },
+     "relation": {
+      "type": "string",
+      "title": "Relation"
+     },
+     "day": {
+      "type": "string",
+      "format": "date",
+      "title": "Day"
+     },
+     "areas": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Areas"
+     },
+     "views": {
+      "type": "integer",
+      "title": "Views"
+     }
+    },
+    "type": "object",
+    "required": [
+     "who",
+     "relation",
+     "day",
+     "areas",
+     "views"
+    ],
+    "title": "AccessEntry",
+    "description": "One person's visits on one day, grouped so it reads like a diary rather than a server log."
+   },
    "AdherenceOut": {
     "properties": {
      "medication_id": {
@@ -6910,6 +7139,38 @@
     ],
     "title": "EmergencyLinkOut"
    },
+   "EmergencyLinkState": {
+    "properties": {
+     "token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Token"
+     },
+     "path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Path"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token",
+     "path"
+    ],
+    "title": "EmergencyLinkState"
+   },
    "EnglishOut": {
     "properties": {
      "home_language": {
@@ -7646,6 +7907,21 @@
     ],
     "title": "MeOut"
    },
+   "MeUpdate": {
+    "properties": {
+     "full_name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Full Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "full_name"
+    ],
+    "title": "MeUpdate"
+   },
    "Medication": {
     "properties": {
      "name": {
@@ -8152,6 +8428,36 @@
      "created_at"
     ],
     "title": "NotificationOut"
+   },
+   "OwnProfileIn": {
+    "properties": {
+     "dob": {
+      "type": "string",
+      "format": "date",
+      "title": "Dob"
+     },
+     "sex": {
+      "$ref": "#/components/schemas/Sex"
+     },
+     "blood_group": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(A|B|AB|O)[+-]$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blood Group"
+     }
+    },
+    "type": "object",
+    "required": [
+     "dob",
+     "sex"
+    ],
+    "title": "OwnProfileIn"
    },
    "PreferencesIn": {
     "properties": {
@@ -9076,6 +9382,43 @@
      "email"
     ],
     "title": "ShareIn"
+   },
+   "ShareOut": {
+    "properties": {
+     "user_id": {
+      "type": "string",
+      "title": "User Id"
+     },
+     "full_name": {
+      "type": "string",
+      "title": "Full Name"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Scopes"
+     },
+     "since": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Since"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user_id",
+     "full_name",
+     "email",
+     "scopes",
+     "since"
+    ],
+    "title": "ShareOut"
    },
    "SignupIn": {
     "properties": {

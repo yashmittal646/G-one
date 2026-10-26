@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { Home, LogOut, Plus, UserRound, Users } from "lucide-react";
+import { Home, LogOut, Plus, Settings, UserRound, Users } from "lucide-react";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useMe, useProfiles } from "../../api/queries";
@@ -58,6 +58,7 @@ export function AppLayout() {
 
           <nav className="mt-8 space-y-1">
             <SideLink to="/app" end icon={<Home size={18} />}>Home</SideLink>
+            <SideLink to="/app/settings" icon={<Settings size={18} />}>Settings</SideLink>
           </nav>
 
           <div className="label mt-8 px-2">Family</div>
@@ -131,12 +132,13 @@ export function AppLayout() {
       </div>
 
       {/* ---------- Bottom tabs (mobile) */}
-      <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-3 rounded-3xl border hairline bg-ink-900/85 p-1.5 backdrop-blur-xl lg:hidden">
+      <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-4 rounded-3xl border hairline bg-ink-900/85 p-1.5 backdrop-blur-xl lg:hidden">
         <TabLink to="/app" end icon={<Home size={20} />} label="Home" />
         <TabLink to="/app/family" icon={<Users size={20} />} label="Family" />
         <button onClick={() => setAdding(true)} className="flex flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] text-white/55">
           <Plus size={20} /> Add child
         </button>
+        <TabLink to="/app/settings" icon={<Settings size={20} />} label="Settings" />
       </nav>
 
       <AddMemberModal open={adding} onClose={() => setAdding(false)} />

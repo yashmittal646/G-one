@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.deps import DB, CurrentUserId
 from app.models import Guardianship, Profile, User
-from app.schemas import ChangePasswordIn, ClaimAccountIn, DeleteAccountIn, LoginIn, MeOut, SignupIn, TokenOut
+from app.schemas import ChangePasswordIn, ClaimAccountIn, DeleteAccountIn, LoginIn, MeOut, MeUpdate, OwnProfileIn, SignupIn, TokenOut
 from app.permissions import is_minor
 from app.security import age_on, create_token, hash_secret, verify_secret
 from app.services.erase import erase_private_data, erase_profile
@@ -103,6 +103,30 @@ def me(db: DB, user_id: CurrentUserId):
     user = db.get(User, user_id)
     own = db.scalar(select(Profile.id).where(Profile.owner_user_id == user_id))
     return MeOut(id=user.id, email=user.email, full_name=user.full_name, own_profile_id=own)
+
+
+@router.patch("/me", response_model=MeOut)
+def update_me(body: MeUpdate, db: DB, user_id: CurrentUserId):
+    user = db.get(User, user_id)
+    user.full_name = body.full_name.strip()
+    db.commit()
+    return me(db, user_id)
+
+
+@router.post("/me/profile", response_model=MeOut, status_code=201)
+def start_own_profile(body: OwnProfileIn, db: DB, user_id: CurrentUserId):
+    """For adults who skipped "track my own health" at signup."""
+    if db.scalar(select(Profile.id).where(Profile.owner_user_id == user_id)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "You already have your own health profile")
+    if age_on(body.dob) < settings.adult_age:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Under-18s get an account from their guardian")
+    user = db.get(User, user_id)
+    profile = Profile(display_name=user.full_name, dob=body.dob, sex=body.sex, blood_group=body.blood_group, owner_user_id=user.id)
+    db.add(profile)
+    db.commit()
+    sync_screening_appointments(db, profile)
+    db.commit()
+    return me(db, user_id)
 
 
 @router.post("/change-password", response_model=TokenOut)

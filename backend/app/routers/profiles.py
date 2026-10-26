@@ -9,6 +9,7 @@ from app.deps import DB, CurrentActor, CurrentUserId
 from app.models import AccessGrant, AuditLog, Guardianship, Profile, User
 from app.permissions import Actor, Role, is_guardian, is_minor, require, resolve_role
 from app.schemas import (
+    AccessEntry,
     ClaimCodeOut,
     GuardianInviteIn,
     GuardianOut,
@@ -16,6 +17,7 @@ from app.schemas import (
     ProfileOut,
     ProfileUpdate,
     ShareIn,
+    ShareOut,
     TokenOut,
 )
 from app.security import age_on, create_token, hash_secret
@@ -214,6 +216,15 @@ def share_profile(profile_id: str, body: ShareIn, db: DB, actor: CurrentActor):
     return {"grantee": grantee.email, "scopes": body.scopes}
 
 
+@router.get("/{profile_id}/shares", response_model=list[ShareOut])
+def list_shares(profile_id: str, db: DB, actor: CurrentActor):
+    profile = _require_owner(db, actor, profile_id)
+    rows = db.execute(
+        select(AccessGrant, User).join(User, User.id == AccessGrant.grantee_user_id).where(AccessGrant.profile_id == profile.id)
+    ).all()
+    return [ShareOut(user_id=u.id, full_name=u.full_name, email=u.email, scopes=g.scopes, since=g.created_at) for g, u in rows]
+
+
 @router.delete("/{profile_id}/shares/{grantee_user_id}", status_code=204)
 def revoke_share(profile_id: str, grantee_user_id: str, db: DB, actor: CurrentActor):
     profile = _require_owner(db, actor, profile_id)
@@ -225,11 +236,40 @@ def revoke_share(profile_id: str, grantee_user_id: str, db: DB, actor: CurrentAc
         db.commit()
 
 
-@router.get("/{profile_id}/audit")
+AREAS = {
+    "records": "health records",
+    "growth": "growth & vitals",
+    "learning": "lesson progress",
+    "cycle": "period dates",
+    "mood": "moods",
+}
+
+
+@router.get("/{profile_id}/audit", response_model=list[AccessEntry])
 def access_log(profile_id: str, db: DB, actor: CurrentActor):
-    """Who looked at my records, and when."""
+    """Who looked at my records, and when: one line per person per day."""
     profile = _require_owner(db, actor, profile_id)
     rows = db.scalars(
-        select(AuditLog).where(AuditLog.profile_id == profile.id).order_by(AuditLog.created_at.desc()).limit(200)
-    )
-    return [{"actor": r.actor, "action": r.action, "at": r.created_at} for r in rows]
+        select(AuditLog).where(AuditLog.profile_id == profile.id).order_by(AuditLog.created_at.desc()).limit(2000)
+    ).all()
+    user_ids = {r.actor.split(":", 1)[1] for r in rows if r.actor.startswith("user:")}
+    users = {u.id: u for u in db.scalars(select(User).where(User.id.in_(user_ids)))} if user_ids else {}
+    guardians = {g.guardian_user_id for g in profile.guardianships}
+
+    grouped: dict[tuple[str, date], AccessEntry] = {}
+    for r in rows:
+        kind, _, who_id = r.actor.partition(":")
+        day = r.created_at.date()
+        if kind == "user":
+            u = users.get(who_id)
+            who = u.full_name if u else "A former user"
+            relation = "you" if who_id == actor.user_id else "guardian" if who_id in guardians else "shared"
+        else:
+            who, relation = "Child window", "child window"
+        entry = grouped.setdefault((r.actor, day), AccessEntry(who=who, relation=relation, day=day, areas=[], views=0))
+        area, _, verb = r.action.partition(":")
+        label = AREAS.get(area, area) + (" (changed)" if verb == "write" else "")
+        if label not in entry.areas:
+            entry.areas.append(label)
+        entry.views += 1
+    return list(grouped.values())

@@ -45,6 +45,16 @@ class MeOut(BaseModel):
     own_profile_id: str | None
 
 
+class OwnProfileIn(BaseModel):
+    dob: date
+    sex: Sex
+    blood_group: str | None = Field(default=None, pattern="^(A|B|AB|O)[+-]$")
+
+
+class MeUpdate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=120)
+
+
 class ChangePasswordIn(BaseModel):
     current_password: str
     new_password: str = Field(min_length=8)
@@ -124,6 +134,24 @@ class GuardianOut(BaseModel):
 class ShareIn(BaseModel):
     email: EmailStr
     scopes: list[str] = ["records:read"]
+
+
+class ShareOut(BaseModel):
+    user_id: str
+    full_name: str
+    email: str
+    scopes: list[str]
+    since: datetime
+
+
+class AccessEntry(BaseModel):
+    """One person's visits on one day, grouped so it reads like a diary rather than a server log."""
+
+    who: str
+    relation: str  # guardian | shared | you | child window
+    day: date
+    areas: list[str]
+    views: int
 
 
 class ClaimCodeOut(BaseModel):
@@ -571,6 +599,11 @@ class EmergencyCard(BaseModel):
 class EmergencyLinkOut(BaseModel):
     token: str
     path: str  # put this in a QR code with your site's domain in front
+
+
+class EmergencyLinkState(BaseModel):
+    token: str | None
+    path: str | None
 
 
 # ---------------------------------------------------------------- timeline

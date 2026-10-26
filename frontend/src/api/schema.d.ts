@@ -72,6 +72,27 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /** Update Me */
+        patch: operations["update_me_auth_me_patch"];
+        trace?: never;
+    };
+    "/auth/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Own Profile
+         * @description For adults who skipped "track my own health" at signup.
+         */
+        post: operations["start_own_profile_auth_me_profile_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
         patch?: never;
         trace?: never;
     };
@@ -264,7 +285,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Shares */
+        get: operations["list_shares_profiles__profile_id__shares_get"];
         put?: never;
         /** Share Profile */
         post: operations["share_profile_profiles__profile_id__shares_post"];
@@ -300,7 +322,7 @@ export interface paths {
         };
         /**
          * Access Log
-         * @description Who looked at my records, and when.
+         * @description Who looked at my records, and when: one line per person per day.
          */
         get: operations["access_log_profiles__profile_id__audit_get"];
         put?: never;
@@ -1196,7 +1218,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get Emergency Link */
+        get: operations["get_emergency_link_profiles__profile_id__emergency_link_get"];
         put?: never;
         /**
          * Create Emergency Link
@@ -1567,6 +1590,25 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccessEntry
+         * @description One person's visits on one day, grouped so it reads like a diary rather than a server log.
+         */
+        AccessEntry: {
+            /** Who */
+            who: string;
+            /** Relation */
+            relation: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Areas */
+            areas: string[];
+            /** Views */
+            views: number;
+        };
         /** AdherenceOut */
         AdherenceOut: {
             /** Medication Id */
@@ -1898,6 +1940,13 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** EmergencyLinkState */
+        EmergencyLinkState: {
+            /** Token */
+            token: string | null;
+            /** Path */
+            path: string | null;
+        };
         /** EnglishOut */
         EnglishOut: {
             /** Home Language */
@@ -2133,6 +2182,11 @@ export interface components {
             /** Own Profile Id */
             own_profile_id: string | null;
         };
+        /** MeUpdate */
+        MeUpdate: {
+            /** Full Name */
+            full_name: string;
+        };
         /** Medication */
         Medication: {
             /** Name */
@@ -2313,6 +2367,17 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** OwnProfileIn */
+        OwnProfileIn: {
+            /**
+             * Dob
+             * Format: date
+             */
+            dob: string;
+            sex: components["schemas"]["Sex"];
+            /** Blood Group */
+            blood_group?: string | null;
         };
         /** PreferencesIn */
         PreferencesIn: {
@@ -2594,6 +2659,22 @@ export interface components {
              *     ]
              */
             scopes: string[];
+        };
+        /** ShareOut */
+        ShareOut: {
+            /** User Id */
+            user_id: string;
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string;
+            /** Scopes */
+            scopes: string[];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
         };
         /** SignupIn */
         SignupIn: {
@@ -2923,6 +3004,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    update_me_auth_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_own_profile_auth_me_profile_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3315,6 +3462,37 @@ export interface operations {
             };
         };
     };
+    list_shares_profiles__profile_id__shares_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     share_profile_profiles__profile_id__shares_post: {
         parameters: {
             query?: never;
@@ -3397,7 +3575,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AccessEntry"][];
                 };
             };
             /** @description Validation Error */
@@ -5669,6 +5847,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EmergencyCard"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_emergency_link_profiles__profile_id__emergency_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmergencyLinkState"];
                 };
             };
             /** @description Validation Error */

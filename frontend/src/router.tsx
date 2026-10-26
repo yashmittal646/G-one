@@ -7,7 +7,7 @@ import KidHome from "./pages/kid/KidHome";
 import { KidLayout } from "./pages/kid/KidLayout";
 import HomePage from "./pages/app/Home";
 import MedicinesPage from "./pages/app/Medicines";
-import { ComingSoon, PersonLayout, PersonOverview } from "./pages/app/Person";
+import { PersonLayout, PersonOverview } from "./pages/app/Person";
 import RecordsPage from "./pages/app/Records";
 import SchedulePage from "./pages/app/Schedule";
 import TimelinePage from "./pages/app/Timeline";
@@ -23,6 +23,9 @@ const KidLesson = lazy(() => import("./pages/kid/Learn").then((m) => ({ default:
 const KidWords = lazy(() => import("./pages/kid/Words"));
 const KidChat = lazy(() => import("./pages/kid/KidChat"));
 const KidMe = lazy(() => import("./pages/kid/Me"));
+const PersonSettingsPage = lazy(() => import("./pages/app/PersonSettings"));
+const SettingsPage = lazy(() => import("./pages/app/Settings"));
+const EmergencyPage = lazy(() => import("./pages/Emergency"));
 const KidGames = lazy(() => import("./pages/kid/Games"));
 const KidGame = lazy(() => import("./pages/kid/Games").then((m) => ({ default: m.GamePage })));
 
@@ -44,6 +47,7 @@ export const router = createBrowserRouter([
   { path: "/login", element: <GuestOnly><LoginPage /></GuestOnly> },
   { path: "/signup", element: <GuestOnly><SignupPage /></GuestOnly> },
   { path: "/claim", element: <GuestOnly><ClaimPage /></GuestOnly> },
+  { path: "/emergency/:token", element: <Suspense fallback={null}><EmergencyPage /></Suspense> },
   {
     path: "/kid",
     element: <KidLayout />,
@@ -65,6 +69,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: "family", element: <FamilyPage /> },
+      { path: "settings", element: <Suspense fallback={<Skeleton className="h-96" />}><SettingsPage /></Suspense> },
       {
         path: "p/:id",
         element: <PersonLayout />,
@@ -77,7 +82,7 @@ export const router = createBrowserRouter([
           { path: "schedule", element: <SchedulePage /> },
           { path: "timeline", element: <TimelinePage /> },
           { path: "assistant", element: <Suspense fallback={<Skeleton className="h-96" />}><AssistantPage /></Suspense> },
-          { path: "settings", element: <ComingSoon title="Settings" phase={6} /> },
+          { path: "settings", element: <Suspense fallback={<Skeleton className="h-96" />}><PersonSettingsPage /></Suspense> },
         ],
       },
     ],

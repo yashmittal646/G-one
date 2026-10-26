@@ -32,7 +32,7 @@ from app.models import (
     VitalReading,
 )
 from app.permissions import Role, require
-from app.schemas import EmergencyCard, EmergencyLinkOut, TimelineItem
+from app.schemas import EmergencyCard, EmergencyLinkOut, EmergencyLinkState, TimelineItem
 from app.security import age_on
 from app.services.medications import is_active
 
@@ -64,6 +64,13 @@ def build_card(db: Session, profile: Profile) -> EmergencyCard:
 def emergency_card(profile_id: str, db: DB, actor: CurrentActor):
     profile, _ = require(db, actor, profile_id, "records:read")
     return build_card(db, profile)
+
+
+@router.get("/profiles/{profile_id}/emergency-link", response_model=EmergencyLinkState)
+def get_emergency_link(profile_id: str, db: DB, actor: CurrentActor):
+    profile, _ = require(db, actor, profile_id, "records:write")
+    t = profile.emergency_token
+    return EmergencyLinkState(token=t, path=f"/emergency/{t}" if t else None)
 
 
 @router.post("/profiles/{profile_id}/emergency-link", response_model=EmergencyLinkOut)

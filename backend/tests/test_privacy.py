@@ -108,7 +108,7 @@ def test_teen_claims_own_login_at_14(client):
     # Parent still manages records until 18 - and the teen can see that they looked.
     client.get(f"/profiles/{kid}/records", headers=h(parent))
     audit = client.get(f"/profiles/{kid}/audit", headers=teen).json()
-    assert any(a["action"] == "records:read" for a in audit)
+    assert any(a["relation"] == "guardian" and "health records" in a["areas"] and a["views"] >= 1 for a in audit)
 
 
 def test_guardian_access_ends_at_18_and_adult_can_reshare(client, db):
@@ -143,3 +143,34 @@ def test_conversation_rename_is_owner_only(client, fake_ai):
     assert r.status_code == 200 and r.json()["title"] == "Fever questions"
     child = child_session(client, parent, kid)
     assert client.patch(f"/conversations/{conv['id']}", headers=child, json={"title": "x"}).status_code == 404
+
+
+def test_settings_endpoints(client):
+    adult = signup(client)
+    assert client.get("/auth/me", headers=h(adult)).json()["own_profile_id"] is None
+    # Skipped "track my own health" at signup: start it later.
+    assert client.post("/auth/me/profile", headers=h(adult), json={"dob": years_ago(10), "sex": "female"}).status_code == 400
+    own = client.post("/auth/me/profile", headers=h(adult), json={"dob": years_ago(35), "sex": "female"}).json()["own_profile_id"]
+    assert own and client.post("/auth/me/profile", headers=h(adult), json={"dob": years_ago(35), "sex": "female"}).status_code == 409
+
+    # Rename the account.
+    assert client.patch("/auth/me", headers=h(adult), json={"full_name": "  Priya Rao "}).json()["full_name"] == "Priya Rao"
+
+    # Share with a doctor, see it listed, take it back.
+    doctor = signup(client)
+    assert client.post(f"/profiles/{own}/shares", headers=h(adult), json={"email": doctor["email"]}).status_code == 201
+    shares = client.get(f"/profiles/{own}/shares", headers=h(adult)).json()
+    assert [s["email"] for s in shares] == [doctor["email"]] and shares[0]["scopes"] == ["records:read"]
+    client.get(f"/profiles/{own}/records", headers=h(doctor))
+    log = client.get(f"/profiles/{own}/audit", headers=h(adult)).json()
+    assert log[0]["relation"] == "shared" and log[0]["who"].startswith("User")
+    client.delete(f"/profiles/{own}/shares/{shares[0]['user_id']}", headers=h(adult))
+    assert client.get(f"/profiles/{own}/shares", headers=h(adult)).json() == []
+    assert client.get(f"/profiles/{own}/shares", headers=h(doctor)).status_code in (403, 404)
+
+    # Emergency link state follows create / revoke.
+    assert client.get(f"/profiles/{own}/emergency-link", headers=h(adult)).json()["token"] is None
+    token = client.post(f"/profiles/{own}/emergency-link", headers=h(adult)).json()["token"]
+    assert client.get(f"/profiles/{own}/emergency-link", headers=h(adult)).json()["path"] == f"/emergency/{token}"
+    client.delete(f"/profiles/{own}/emergency-link", headers=h(adult))
+    assert client.get(f"/profiles/{own}/emergency-link", headers=h(adult)).json()["token"] is None

@@ -9,7 +9,6 @@ import {
   Check,
   ChevronRight,
   ClipboardList,
-  Construction,
   Droplet,
   Eye,
   EyeOff,
@@ -502,17 +501,5 @@ export function PersonOverview() {
         <LatestResults id={p.id} emptyAction={go(`${base}/reports`, "Upload a report")} />
       </AccentCard>
     </div>
-  );
-}
-
-export function ComingSoon({ title, phase, children }: { title: string; phase: number; children?: ReactNode }) {
-  const p = usePerson();
-  return (
-    <EmptyState
-      icon={<Construction size={22} />}
-      title={`${title} for ${firstName(p.display_name)}`}
-      body={`This page is being built in phase ${phase}. The backend for it is ready.`}
-      action={children}
-    />
   );
 }
