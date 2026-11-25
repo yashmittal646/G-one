@@ -3,7 +3,7 @@ import { motion, useScroll, useTransform } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { useRef } from "react";
 import { Link } from "react-router";
-import { LogoMark } from "./Logo";
+import { Wordmark } from "./Logo";
 import { Magnetic } from "./ui/motion";
 
 export function CallToAction() {
@@ -53,10 +53,10 @@ export function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col gap-10 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
           <div className="flex items-center gap-2.5 font-semibold">
-            <LogoMark /> Lifelong
+            <Wordmark />
           </div>
           <p className="mt-4 text-[13px] leading-relaxed text-white/40">
-            Lifelong gives general health information and organises your records. It is not a doctor and doesn't
+            G-one gives general health information and organises your records. It is not a doctor and doesn't
             replace medical advice. In an emergency call <span className="text-white/70">112</span>. Children can call
             Childline <span className="text-white/70">1098</span>, free, any time.
           </p>
@@ -69,7 +69,7 @@ export function Footer() {
           ))}
         </div>
       </div>
-      <div className="mx-auto mt-12 max-w-6xl text-[12px] text-white/30">© {new Date().getFullYear()} Lifelong · Made with care in India</div>
+      <div className="mx-auto mt-12 max-w-6xl text-[12px] text-white/30">© {new Date().getFullYear()} G-one · Made with care in India</div>
       <LegalLinks className="mx-auto mt-4 max-w-6xl" />
     </footer>
   );

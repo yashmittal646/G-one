@@ -167,7 +167,7 @@ function ChildAccess({ p }: { p: Profile }) {
               Opens {name}'s child window on this device: lessons, word of the day, medicines to tick off, and a private chat with their buddy.
             </p>
             <ul className="space-y-2 text-[14px] text-white/70">
-              <li className="flex gap-2.5"><Lock size={15} className="mt-0.5 shrink-0 text-white/40" /> To come back, you'll need your Lifelong password.</li>
+              <li className="flex gap-2.5"><Lock size={15} className="mt-0.5 shrink-0 text-white/40" /> To come back, you'll need your G-one password.</li>
               <li className="flex gap-2.5"><EyeOff size={15} className="mt-0.5 shrink-0 text-white/40" /> {name}'s chats stay private, even from you.</li>
             </ul>
             {startKid.isError && <p role="alert" className="text-[13.5px] text-rose">{startKid.error.message}</p>}

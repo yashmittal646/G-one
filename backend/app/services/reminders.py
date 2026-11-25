@@ -80,8 +80,8 @@ def send_email(user: User, count: int) -> None:
     things = "1 new reminder" if count == 1 else f"{count} new reminders"
     mail.send(
         user.email,
-        f"You have {things} in Lifelong",
-        f"{mail.greeting(user.full_name)}\n\nYou have {things}. Open Lifelong to see {'it' if count == 1 else 'them'}:\n\n{base}/app\n\n"
+        f"You have {things} in G-one",
+        f"{mail.greeting(user.full_name)}\n\nYou have {things}. Open G-one to see {'it' if count == 1 else 'them'}:\n\n{base}/app\n\n"
         f"We leave the details out of emails to keep them private.\n\nStop these emails: {base}/unsubscribe#token={token}",
     )
 
@@ -112,7 +112,7 @@ def send_digests(db: Session, now: datetime | None = None) -> int:
                 continue
             things = "1 new reminder" if count == 1 else f"{count} new reminders"
             if user.remind_push:
-                send_push(db, user.id, "Lifelong", f"You have {things}. Tap to see.")
+                send_push(db, user.id, "G-one", f"You have {things}. Tap to see.")
             if user.remind_email and email_enabled() and (user.email_verified or not settings.verify_emails):
                 send_email(user, count)
             told += 1

@@ -3,7 +3,7 @@ import { Home, LogOut, Plus, Settings, UserRound, Users } from "lucide-react";
 import { createContext, type ReactNode, Suspense, useContext, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useMe, useProfiles } from "../../api/queries";
-import { LogoMark } from "../../components/Logo";
+import { Wordmark } from "../../components/Logo";
 import { Avatar, cx, Skeleton } from "../../components/app/ui";
 import { returnTo, useAuthActions, useSession } from "../../lib/auth";
 import { firstName } from "../../lib/format";
@@ -53,7 +53,7 @@ export function AppLayout() {
         {/* ---------- Sidebar (desktop) */}
         <aside className="sticky top-0 hidden h-svh flex-col border-r hairline bg-white/[0.015] p-5 backdrop-blur-xl lg:flex">
           <NavLink to="/app" className="flex items-center gap-2.5 px-2 font-semibold">
-            <LogoMark /> Lifelong
+            <Wordmark />
           </NavLink>
 
           <nav className="mt-8 space-y-1">
@@ -114,7 +114,7 @@ export function AppLayout() {
         <div className="min-w-0">
           <header className="sticky top-0 z-30 flex items-center justify-between border-b hairline bg-ink-950/70 px-5 py-3 backdrop-blur-xl lg:hidden">
             <NavLink to="/app" className="flex items-center gap-2 font-semibold">
-              <LogoMark className="h-6 w-6" /> Lifelong
+              <Wordmark mark="h-6 w-6" />
             </NavLink>
             <button onClick={logout} className="text-[13px] text-white/55">Log out</button>
           </header>

@@ -160,7 +160,7 @@ function Invites() {
       <div className="flex flex-wrap items-center gap-5">
         <div className="min-w-0 flex-1 basis-72">
           <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{i.invited_by} invited you to be {i.child}'s guardian ({i.relation})</h2>
-          <p className="mt-1.5 text-[14px] leading-relaxed text-white/55">You'll be able to see and change {i.child}'s health records. Accept only if you know them, and you're the child's parent, guardian or carer. By accepting you agree to this data being kept in Lifelong.</p>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-white/55">You'll be able to see and change {i.child}'s health records. Accept only if you know them, and you're the child's parent, guardian or carer. By accepting you agree to this data being kept in G-one.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" disabled={answer.isPending} onClick={() => reply(i.id, false, i.child)}>Decline</Button>

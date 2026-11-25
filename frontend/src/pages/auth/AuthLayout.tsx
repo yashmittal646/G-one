@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { LogoMark } from "../../components/Logo";
+import { Wordmark } from "../../components/Logo";
 import { LegalLinks } from "../legal/LegalLinks";
 import { ShaderBackground } from "../../components/ShaderBackground";
 
@@ -20,7 +20,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
         <ShaderBackground />
         <div className="relative flex h-full flex-col justify-between p-12">
           <Link to="/" className="flex items-center gap-2.5 font-semibold">
-            <LogoMark /> Lifelong
+            <Wordmark />
           </Link>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}>
             <p className="max-w-md text-[44px] font-semibold leading-[1.02] tracking-[-0.035em]">{q1}</p>
@@ -33,7 +33,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
       {/* Form */}
       <main className="relative flex flex-col bg-[radial-gradient(ellipse_at_top,#17132f,#06060c_70%)] px-5 py-8 sm:px-10">
         <Link to="/" className="flex items-center gap-2.5 font-semibold lg:hidden">
-          <LogoMark /> Lifelong
+          <Wordmark />
         </Link>
         <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}>

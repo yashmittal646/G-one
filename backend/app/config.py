@@ -10,10 +10,10 @@ DEFAULT_SECRET = "change-me-in-.env"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", extra="ignore")
 
-    app_name: str = "Lifelong Health Companion"
+    app_name: str = "G-one"
     # "production" turns on the safety checks in check_production().
     environment: str = "development"
-    # Where people open the site, e.g. https://lifelong.example.com. Used in password-reset emails.
+    # Where people open the site, e.g. https://g-one.example.com. Used in password-reset emails.
     public_url: str = "http://localhost:5173"
     # Other web addresses allowed to call the API (comma separated). Not needed when the API serves the site itself.
     cors_origins: str = "http://localhost:5173,http://localhost:3000"
@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
-    mail_from: str = "Lifelong <no-reply@localhost>"
+    mail_from: str = "G-one <no-reply@localhost>"
     # Phone notifications: python -m scripts.vapid_keys. Empty = not offered.
     vapid_private_key: str = ""
     vapid_public_key: str = ""

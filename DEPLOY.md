@@ -1,4 +1,4 @@
-# Putting Lifelong online (free)
+# Putting G-one online (free)
 
 One container serves the web app and the API. You need: the code on GitHub, the Neon database you already have, and a
 host that runs a Dockerfile (Render, Koyeb, Fly.io, ...).
@@ -12,7 +12,7 @@ host that runs a Dockerfile (Render, Koyeb, Fly.io, ...).
    |---|---|
    | `JWT_SECRET` | 48+ random characters: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
    | `DATABASE_URL` | Neon connection string |
-   | `PUBLIC_URL` | the site's address, e.g. `https://lifelong.onrender.com` |
+   | `PUBLIC_URL` | the site's address, e.g. `https://g-one.onrender.com` |
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | for password-reset and confirm-your-email messages (e.g. Brevo's free plan). Strongly recommended: without it emails are never confirmed |
    | `TRUSTED_PROXIES` | how many proxies the host puts in front of the app. The Dockerfile says 1 (Render, Fly, Railway); use 2 behind Cloudflare as well. Too high lets visitors fake their address |
    | `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY` | phone notifications (free): `python -m scripts.vapid_keys`. Changing them later makes everyone turn notifications on again |
@@ -43,7 +43,7 @@ cd D:\personalp\backend; .venv\Scripts\python -m scripts.backup save D:\lifelong
 ```
 It encrypts everything (uploaded files too), checks the backup by restoring it, and keeps the newest 14. To run it daily:
 ```powershell
-schtasks /create /tn "Lifelong backup" /sc daily /st 21:00 /tr "cmd /c cd /d D:\personalp\backend && .venv\Scripts\python -m scripts.backup save D:\lifelong-backups"
+schtasks /create /tn "G-one backup" /sc daily /st 21:00 /tr "cmd /c cd /d D:\personalp\backend && .venv\Scripts\python -m scripts.backup save D:\lifelong-backups"
 ```
 Keep a copy of `BACKUP_KEY` away from this computer: without it no backup can be opened. To restore, make an **empty**
 database and run `python -m scripts.backup restore FILE --to "postgresql://..."`. Keep the same `JWT_SECRET`, or

@@ -140,7 +140,7 @@ export function Journey() {
             <span>Birth</span>
             <span>14 · own login</span>
             <span>18 · handover</span>
-            <span>Lifelong</span>
+            <span>G-one</span>
           </div>
         </div>
       </div>

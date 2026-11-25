@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useServerInfo } from "../../api/queries6";
 import { useSupport } from "../../api/queries7";
-import { LogoMark } from "../../components/Logo";
+import { Wordmark } from "../../components/Logo";
 import { LegalLinks } from "./LegalLinks";
 import { Button, Field, Input, Select } from "../../components/app/ui";
 
@@ -15,7 +15,7 @@ function Page({ kicker, title, intro, children }: { kicker: string; title: React
   return (
     <div className="min-h-svh bg-[radial-gradient(ellipse_at_top,#17132f,#06060c_60%)] px-5 pb-20 pt-8 text-white">
       <div className="mx-auto max-w-3xl">
-        <Link to="/" className="inline-flex items-center gap-2.5 font-semibold"><LogoMark /> Lifelong</Link>
+        <Link to="/" className="inline-flex items-center gap-2.5 font-semibold"><Wordmark /></Link>
         <p className="label mt-16">{kicker}</p>
         <h1 className="mt-3 text-[clamp(2.2rem,6vw,3.4rem)] font-semibold leading-[1.04] tracking-[-0.04em]">{title}</h1>
         <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-white/60">{intro}</p>
@@ -51,8 +51,8 @@ export function PrivacyPage() {
   const who = info.data?.operator_name || "the person who runs this site";
   return (
     <Page kicker={`Updated ${UPDATED}`} title={<>Privacy <span className="font-serif font-normal italic">policy</span></>}
-      intro="Lifelong keeps health records for families. This page says what it keeps, who can see it, and how to take it back.">
-      <Section title="Who is responsible"><p>Lifelong is run by {who}. <Contact what="Questions, complaints or requests about your data" /></p></Section>
+      intro="G-one keeps health records for families. This page says what it keeps, who can see it, and how to take it back.">
+      <Section title="Who is responsible"><p>G-one is run by {who}. <Contact what="Questions, complaints or requests about your data" /></p></Section>
       <Section title="What we keep">
         <ul>
           <li><b>Your account:</b> name, email, and your password in a form nobody can read back.</li>
@@ -98,7 +98,7 @@ export function TermsPage() {
   return (
     <Page kicker={`Updated ${UPDATED}`} title={<>Terms of <span className="font-serif font-normal italic">use</span></>} intro="Short and in plain words. By creating an account you agree to these.">
       <Section title="Not medical care">
-        <p>Lifelong organises records and gives general information. <b>It isn't a doctor, and it can be wrong</b>, including its AI answers, reminders and flags on results. Always check with a qualified professional before acting. In an emergency call <a className="text-white underline underline-offset-4" href="tel:112">112</a>. Children can call Childline <a className="text-white underline underline-offset-4" href="tel:1098">1098</a>.</p>
+        <p>G-one organises records and gives general information. <b>It isn't a doctor, and it can be wrong</b>, including its AI answers, reminders and flags on results. Always check with a qualified professional before acting. In an emergency call <a className="text-white underline underline-offset-4" href="tel:112">112</a>. Children can call Childline <a className="text-white underline underline-offset-4" href="tel:1098">1098</a>.</p>
         <p>Vaccine and check-up dates follow published schedules and may not suit every child. Don't rely on reminders for life-saving medicines.</p>
       </Section>
       <Section title="Your account">
@@ -108,7 +108,7 @@ export function TermsPage() {
         <p>Add a child only if you're their parent or legal guardian, or have that person's permission. Invite another guardian only if they should have full access to the child's record. Upload only documents you have the right to use.</p>
       </Section>
       <Section title="Fair use"><p>Don't try to reach other people's data, overload the service, upload harmful files, or use the assistant to harm anyone. Accounts that do may be closed.</p></Section>
-      <Section title="The service"><p>Lifelong is free and provided as it is. It may change, pause or stop. Keep your own copy of anything important: you can download it at any time.</p></Section>
+      <Section title="The service"><p>G-one is free and provided as it is. It may change, pause or stop. Keep your own copy of anything important: you can download it at any time.</p></Section>
       <Section title="Your content"><p>Your records are yours. We only use them to run the app for you, as described in the <Link to="/privacy" className="text-white underline underline-offset-4">privacy policy</Link>.</p></Section>
       <Section title="Contact"><p><Contact what="Questions about these terms" /> These terms follow the laws of India, and nothing in them takes away rights the law gives you.</p></Section>
     </Page>
@@ -118,10 +118,10 @@ export function TermsPage() {
 const FAQ: [string, string][] = [
   ["Can I see my child's chats?", "No. A child's chats are private to them, so they can ask honest questions. If a message suggests danger, the app shows them helplines such as Childline 1098."],
   ["How does my child use it?", "Open their page and choose kid mode. To leave it, type your own password. From 14 they can have their own login: create a code on their page."],
-  ["How do I add my partner or a grandparent?", "Open the child's Settings tab, then Guardians, then Add. They need a Lifelong account, and will see the invitation on their home page."],
+  ["How do I add my partner or a grandparent?", "Open the child's Settings tab, then Guardians, then Add. They need a G-one account, and will see the invitation on their home page."],
   ["I forgot my password", "Choose \"Forgot password?\" on the log-in page. The link works once, for an hour."],
   ["I lost the phone with my authenticator app", "Use one of your recovery codes in place of the 6-digit code. Then turn two-step login off and on again in Settings."],
-  ["How do I get reminders on my phone?", "Open Settings, then Reminders. On an iPhone, first add Lifelong to your home screen from the Share menu."],
+  ["How do I get reminders on my phone?", "Open Settings, then Reminders. On an iPhone, first add G-one to your home screen from the Share menu."],
   ["The report was read wrongly", "Values the AI reads from a report wait for you to check, and nothing is added to the graphs until you confirm. Correct or delete any of them. For scanned PDFs, upload a photo instead."],
   ["How do I delete everything?", "Download a copy first if you want one. Then delete a child's profile from their Settings tab, or your account from Settings."],
 ];

@@ -104,7 +104,7 @@ def remove_push_device(body: PushUnsubscribeIn, db: DB, user_id: CurrentUserId):
 @router.post("/reminders/test")
 def send_test(db: DB, user_id: CurrentUserId):
     limits.hit(f"remind-test|{user_id}", 5, 3600, "That's enough tests for now. Please wait a while.")
-    return {"sent": reminders.send_push(db, user_id, "Lifelong", "Notifications are working.")}
+    return {"sent": reminders.send_push(db, user_id, "G-one", "Notifications are working.")}
 
 
 @router.post("/reminders/unsubscribe")
@@ -217,9 +217,9 @@ def change_email(body: ChangeEmailIn, background: BackgroundTasks, db: DB, user_
     token = create_token({"sub": user.id, "kind": "email", "from": user.email, "to": new, "v": user.token_version}, 24 * 60)
     link = f"{settings.public_url.rstrip('/')}/verify-email#token={token}"
     hello = mail.greeting(user.full_name)
-    background.add_task(mail.send, new, "Confirm your new email for Lifelong",
-                        f"{hello}\n\nOpen this link within a day to use this email for Lifelong:\n\n{link}\n\nIf it wasn't you, ignore this email.")
-    background.add_task(mail.send, user.email, "Your Lifelong email is being changed",
+    background.add_task(mail.send, new, "Confirm your new email for G-one",
+                        f"{hello}\n\nOpen this link within a day to use this email for G-one:\n\n{link}\n\nIf it wasn't you, ignore this email.")
+    background.add_task(mail.send, user.email, "Your G-one email is being changed",
                         f"{hello}\n\nSomeone signed in to your account asked to change its email address. If it wasn't you, change your "
                         "password now: that cancels the change and signs out every device.")
     return {"changed": False}
@@ -279,5 +279,5 @@ def contact_support(body: SupportIn, request: Request, background: BackgroundTas
     db.add(SupportMessage(email=body.email.lower(), topic=body.topic, message=body.message))
     db.commit()
     if settings.contact_email:
-        background.add_task(mail.send, settings.contact_email, f"Lifelong help request: {body.topic}", f"From: {body.email}\n\n{body.message}")
+        background.add_task(mail.send, settings.contact_email, f"G-one help request: {body.topic}", f"From: {body.email}\n\n{body.message}")
     return {"ok": True}

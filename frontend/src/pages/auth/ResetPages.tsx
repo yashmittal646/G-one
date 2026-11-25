@@ -28,7 +28,7 @@ export function ForgotPasswordPage() {
 
   if (sentTo)
     return (
-      <AuthLayout title="Check your email" subtitle={`If ${sentTo} has a Lifelong account, a reset link is on its way.`} footer={backToLogin}>
+      <AuthLayout title="Check your email" subtitle={`If ${sentTo} has a G-one account, a reset link is on its way.`} footer={backToLogin}>
         <div className="flex items-start gap-3 rounded-2xl border hairline bg-white/[0.03] p-4 text-[14px] leading-relaxed text-white/60">
           <MailCheck size={18} className="mt-0.5 shrink-0 text-teal" />
           <span>The link works once, for one hour. Nothing after a few minutes? Look in spam, or check the address for typos.</span>
@@ -68,7 +68,7 @@ export function UnsubscribePage() {
       .catch((e) => setState(e instanceof ApiError ? e.message : String(e)));
   if (state === "done") return <AuthLayout title="Emails stopped" subtitle="You won't get reminder emails any more. You can turn them on again in Settings." footer={null}>{null}</AuthLayout>;
   return (
-    <AuthLayout title="Stop reminder emails?" subtitle={state === "ask" ? "You'll still see reminders inside Lifelong." : state} footer={null}>
+    <AuthLayout title="Stop reminder emails?" subtitle={state === "ask" ? "You'll still see reminders inside G-one." : state} footer={null}>
       {state === "ask" && <Button size="lg" className="w-full" onClick={go}>Stop emails</Button>}
     </AuthLayout>
   );
@@ -85,7 +85,7 @@ export function VerifyEmailPage() {
       .then(() => setResult("done"))
       .catch((e) => setResult(e instanceof ApiError ? e.message : String(e)));
   }, [token]);
-  const home = <Link to="/app" className="text-white underline-offset-4 hover:underline">Continue to Lifelong</Link>;
+  const home = <Link to="/app" className="text-white underline-offset-4 hover:underline">Continue to G-one</Link>;
   if (result === "checking") return <AuthLayout title="Confirming your email" subtitle="One moment." footer={home}>{null}</AuthLayout>;
   if (result === "done") return <AuthLayout title="Email confirmed" subtitle="You're all set." footer={null}>{home}</AuthLayout>;
   return <AuthLayout title="That didn't work" subtitle={result} footer={home}>{null}</AuthLayout>;

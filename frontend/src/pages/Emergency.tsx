@@ -1,6 +1,7 @@
 /** The public emergency card behind a QR code: no login, built to be read in seconds and printed. */
 import { useEffect } from "react";
 import { useParams, useSearchParams } from "react-router";
+import { Wordmark } from "../components/Logo";
 import { usePublicEmergencyCard } from "../api/queries6";
 
 export default function EmergencyPage() {
@@ -50,7 +51,8 @@ export default function EmergencyPage() {
               </Box>
               {c.doctors.length > 0 && <Box label="Doctors">{c.doctors.join("; ")}</Box>}
             </div>
-            <p className="mt-6 text-[12.5px] text-[#666]">From the family's Lifelong record. Please confirm with the patient or family where you can.</p>
+            <Wordmark mark="h-5 w-5" accent="#0f9d8a" className="mt-8 text-[14px]" />
+            <p className="mt-2 text-[12.5px] text-[#666]">From the family's G-one record. Please confirm with the patient or family where you can.</p>
           </>
         )}
       </div>

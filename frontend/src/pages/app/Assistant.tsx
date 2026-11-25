@@ -35,7 +35,7 @@ import {
   useVisitBrief,
   type VisitBrief,
 } from "../../api/queries4";
-import { LogoMark } from "../../components/Logo";
+import { LogoMark, Wordmark } from "../../components/Logo";
 import { Markdown } from "../../components/app/Markdown";
 import { Button, cx, EmptyState, Field, Input, Modal, Skeleton } from "../../components/app/ui";
 import { firstName } from "../../lib/format";
@@ -423,7 +423,8 @@ function VisitBriefModal({ p, open, onClose }: { p: Profile; open: boolean; onCl
             <BriefSection title="Relevant history" items={b.relevant_history} />
             <BriefSection title="Questions to ask" items={b.questions_to_ask} numbered />
             <BriefSection title="Bring along" items={b.bring_along} />
-            <p className="hidden text-[11px] text-black/50 print:block">Prepared with Lifelong from the family's home health record. Please verify with the original reports.</p>
+            <span className="hidden text-black print:block"><Wordmark mark="h-4 w-4" accent="#0f9d8a" className="text-[13px]" /></span>
+            <p className="hidden text-[11px] text-black/50 print:block">Prepared with G-one from the family's home health record. Please verify with the original reports.</p>
           </div>
 
           <button onClick={() => setShowFacts((s) => !s)} className="mt-6 inline-flex items-center gap-1.5 text-[13px] text-white/40 hover:text-white">

@@ -29,4 +29,4 @@ def crash(where: str, exc: BaseException) -> None:
     _last[key] = now
     # The error's own message is left out: it can contain what someone typed.
     body = f"{type(exc).__name__} at {place}.\n\nThe server log has the details. You won't get this one again for an hour."
-    threading.Thread(target=mail.send, args=(settings.alert_email, "Lifelong: something broke", body), daemon=True).start()
+    threading.Thread(target=mail.send, args=(settings.alert_email, "G-one: something broke", body), daemon=True).start()

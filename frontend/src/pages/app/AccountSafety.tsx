@@ -84,9 +84,9 @@ export function RemindersSection({ index, unconfirmed, teen = false }: { index: 
         <div className="divide-y divide-white/[0.06]">
           <Switch label="Notifications on this device" on={here} disabled={busy || (!can && !here)} onChange={toggle}
             hint={!p.push_key ? "Not set up on this server yet."
-              : needsHomeScreen() ? "On iPhone or iPad, first add Lifelong to your home screen (Share, then Add to Home Screen)."
+              : needsHomeScreen() ? "On iPhone or iPad, first add G-one to your home screen (Share, then Add to Home Screen)."
               : !pushSupported() ? "This browser doesn't support notifications."
-              : here && p.push_devices > 1 ? `On for ${p.push_devices} devices.` : "Works even when Lifelong is closed."} />
+              : here && p.push_devices > 1 ? `On for ${p.push_devices} devices.` : "Works even when G-one is closed."} />
           <Switch label="Email" on={p.email} disabled={setEmail.isPending || !p.email_available || unconfirmed} onChange={(v) => setEmail.mutate(v, { onError: (e) => toast.error(errorText(e)) })}
             hint={!p.email_available ? "Not set up on this server yet." : unconfirmed ? "Confirm your email first." : "Sent to your account email."} />
         </div>

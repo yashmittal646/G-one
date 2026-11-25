@@ -5,6 +5,7 @@ import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useCycle, useEndPeriod, useLogPeriod, usePrivacy, useSetPreferences, useSetPrivacy } from "../../api/queries5";
+import { Wordmark } from "../../components/Logo";
 import { cx, Skeleton } from "../../components/app/ui";
 import { useAuthActions } from "../../lib/auth";
 import { firstName, isoToday } from "../../lib/format";
@@ -39,6 +40,7 @@ export default function MePage() {
           <LogOut size={17} /> Log out
         </button>
       )}
+      <div className="flex justify-center pt-4 opacity-60"><Wordmark mark="h-5 w-5" accent="currentColor" className="text-[14px]" /></div>
     </div>
   );
 }

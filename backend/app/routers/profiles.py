@@ -158,8 +158,8 @@ def add_guardian(profile_id: str, body: GuardianInviteIn, background: Background
     db.add(GuardianInvite(user_id=other.id, profile_id=profile.id, invited_by=actor.user_id, relation=body.relation))
     db.commit()
     if settings.verify_emails:
-        background.add_task(mail.send, other.email, "You have a guardian invitation in Lifelong",
-                            f"{mail.greeting(other.full_name)}\n\nSomeone invited you to be a child's guardian in Lifelong. Log in to see who, and accept or "
+        background.add_task(mail.send, other.email, "You have a guardian invitation in G-one",
+                            f"{mail.greeting(other.full_name)}\n\nSomeone invited you to be a child's guardian in G-one. Log in to see who, and accept or "
                             f"decline:\n\n{settings.public_url.rstrip('/')}/app")
     return GuardianOut(user_id=other.id, full_name=other.email, email=other.email, relation=body.relation, pending=True)
 

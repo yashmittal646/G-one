@@ -2,8 +2,8 @@
 self.addEventListener("push", (event) => {
   let n = {};
   try { n = event.data.json(); } catch { /* show the default text */ }
-  event.waitUntil(self.registration.showNotification(n.title || "Lifelong", {
-    body: n.body || "You have new reminders.", icon: "/icon-192.png", badge: "/icon-192.png", tag: "lifelong", data: n.url || "/app",
+  event.waitUntil(self.registration.showNotification(n.title || "G-one", {
+    body: n.body || "You have new reminders.", icon: "/icon-192.png", badge: "/icon-192.png", tag: "g-one", data: n.url || "/app",
   }));
 });
 self.addEventListener("notificationclick", (event) => {

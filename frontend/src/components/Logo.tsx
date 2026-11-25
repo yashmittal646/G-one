@@ -1,28 +1,26 @@
-import { useId } from "react";
-
-export function LogoMark({ className = "h-7 w-7" }: { className?: string }) {
-  // Unique per instance: a gradient defined inside a hidden copy (e.g. the desktop sidebar on mobile) can't be referenced.
-  const gid = useId();
+/** The mark: a G whose lower stroke is a 1. The G takes the text colour, so it works on dark and light pages. */
+export function LogoMark({ className = "h-7 w-7", accent = "#5eead4" }: { className?: string; accent?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden>
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5eead4" />
-          <stop offset=".5" stopColor="#a78bfa" />
-          <stop offset="1" stopColor="#fdba74" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="18" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)" />
-      <path d="M14 34c6-14 14-14 18 0s12 14 18 0" fill="none" stroke={`url(#${gid})`} strokeWidth="6" strokeLinecap="round" />
+    <svg viewBox="7 7 50 50" className={className} fill="none" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M45.5 18.5A19 19 0 1 0 40 49" stroke="currentColor" />
+      <path d="M39 36 49 29.5V50" stroke={accent} />
     </svg>
+  );
+}
+
+/** Mark and name together. */
+export function Wordmark({ mark = "h-7 w-7", accent, className = "" }: { mark?: string; accent?: string; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2.5 whitespace-nowrap font-semibold tracking-tight ${className}`}>
+      <LogoMark className={mark} accent={accent} /> G-one
+    </span>
   );
 }
 
 export function Logo() {
   return (
-    <a href="#top" className="flex items-center gap-2.5 font-semibold tracking-tight">
-      <LogoMark />
-      <span className="text-[17px]">Lifelong</span>
+    <a href="#top" className="inline-flex">
+      <Wordmark className="text-[17px]" />
     </a>
   );
 }

@@ -1,6 +1,6 @@
-# Lifelong: Frontend
+# G-one: Frontend
 
-The landing page for Lifelong, built with React + Vite + TypeScript, Tailwind CSS v4, Motion (animations) and Lenis (smooth scrolling).
+The landing page for G-one, built with React + Vite + TypeScript, Tailwind CSS v4, Motion (animations) and Lenis (smooth scrolling).
 
 ```powershell
 cd frontend

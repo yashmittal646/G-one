@@ -19,7 +19,7 @@ export function LocalAI() {
               <span className="h-3 w-3 rounded-full bg-rose/70" />
               <span className="h-3 w-3 rounded-full bg-apricot/70" />
               <span className="h-3 w-3 rounded-full bg-teal/70" />
-              <span className="ml-3 text-[12px] text-white/40">your-laptop · lifelong</span>
+              <span className="ml-3 text-[12px] text-white/40">your-laptop · g-one</span>
             </div>
             <div className="space-y-3 p-6 font-mono text-[13.5px]">
               {LINES.map(([sym, text], i) => (

@@ -140,8 +140,11 @@ def test_changing_password_keeps_only_this_device(client):
 
 def two_step(client, user):
     secret = client.post("/auth/two-step/start", headers=h(user), json={"password": "password123"}).json()["secret"]
-    codes = client.post("/auth/two-step/enable", headers=h(user), json={"code": pyotp.TOTP(secret).now()}).json()["codes"]
-    return pyotp.TOTP(secret), codes
+    used = pyotp.TOTP(secret).now()
+    codes = client.post("/auth/two-step/enable", headers=h(user), json={"code": used}).json()["codes"]
+    totp = pyotp.TOTP(secret)
+    totp.used = used
+    return totp, codes
 
 
 def test_two_step_login(client, db):
@@ -154,7 +157,7 @@ def test_two_step_login(client, db):
     assert login(client, user).status_code == 428
     assert login(client, user, "wrong-password").status_code == 401  # the code is only asked for after the right password
     assert login(client, user, code="000000").status_code == 401
-    assert login(client, user, code=totp.now()).status_code == 401  # already used to turn it on
+    assert login(client, user, code=totp.used).status_code == 401  # already used to turn it on
     nxt = totp.at(int(time.time()) + 30)
     assert login(client, user, code=nxt).status_code == 200 and login(client, user, code=nxt).status_code == 401
     assert login(client, user, code=recovery[0]).status_code == 200 and login(client, user, code=recovery[0]).status_code == 401

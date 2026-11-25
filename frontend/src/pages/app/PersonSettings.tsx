@@ -204,7 +204,7 @@ function GuardiansSection({ p, index }: { p: Profile; index: number }) {
 
   const submit = () =>
     add.mutate({ email: email.trim(), relation }, {
-      onSuccess: (g) => { toast.success(`Invited ${g.email}`, { description: "They can accept on their Lifelong home page." }); setOpen(false); setEmail(""); },
+      onSuccess: (g) => { toast.success(`Invited ${g.email}`, { description: "They can accept on their G-one home page." }); setOpen(false); setEmail(""); },
     });
 
   return (
@@ -234,7 +234,7 @@ function GuardiansSection({ p, index }: { p: Profile; index: number }) {
       )}
       <Modal open={open} onClose={() => setOpen(false)} title="Add a guardian">
         <div className="space-y-5">
-          <p className="text-[14px] text-white/55">They need a Lifelong account first, and must accept. Then they'll see everything you see, and can add or change records.</p>
+          <p className="text-[14px] text-white/55">They need a G-one account first, and must accept. Then they'll see everything you see, and can add or change records.</p>
           <Field label="Their email" htmlFor="g-email"><Input id="g-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></Field>
           <Field label="Relation" htmlFor="g-rel">
             <Select id="g-rel" value={relation} onChange={(e) => setRelation(e.target.value)}>
@@ -337,7 +337,7 @@ function SharingSection({ p, index }: { p: Profile; index: number }) {
       )}
       <Modal open={open} onClose={() => setOpen(false)} title="Share your records">
         <div className="space-y-5">
-          <Field label="Their email" htmlFor="s-email" hint="They need a Lifelong account."><Input id="s-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="doctor@example.com" /></Field>
+          <Field label="Their email" htmlFor="s-email" hint="They need a G-one account."><Input id="s-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="doctor@example.com" /></Field>
           <Field label="Access" htmlFor="s-level">
             <Select id="s-level" value={level} onChange={(e) => setLevel(e.target.value as keyof typeof SCOPES)}>
               {Object.entries(SCOPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}

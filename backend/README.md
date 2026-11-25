@@ -1,4 +1,4 @@
-# Lifelong Health Companion: Backend
+# G-one: Backend
 
 This is a FastAPI backend for a family health app with two windows. The **child window** grows with the child: it is playful and educational and has a private AI buddy. The **adult window** holds health records and checkups and has an AI assistant. Everything runs on a free stack: SQLite, local file storage, an in-process scheduler and a local LLM through Ollama.
 

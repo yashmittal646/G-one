@@ -34,9 +34,9 @@ def _send_verification(user: User, background: BackgroundTasks) -> None:
         return
     token = create_token({"sub": user.id, "kind": "verify", "email": user.email}, 3 * 24 * 60)
     link = f"{settings.public_url.rstrip('/')}/verify-email#token={token}"
-    background.add_task(mail.send, user.email, "Confirm your email for Lifelong",
+    background.add_task(mail.send, user.email, "Confirm your email for G-one",
                         f"{mail.greeting(user.full_name)}\n\nOpen this link to confirm this is your email:\n\n{link}\n\n"
-                        "If you didn't create a Lifelong account, ignore this email.")
+                        "If you didn't create a G-one account, ignore this email.")
 
 
 TERMS_VERSION = "2026-11"  # change when the terms or privacy policy change
@@ -156,8 +156,8 @@ def _start_reset(email: str) -> None:
         link = f"{settings.public_url.rstrip('/')}/reset-password#token={token}"
         mail.send(
             user.email,
-            "Reset your Lifelong password",
-            f"{mail.greeting(user.full_name)}\n\nSomeone (hopefully you) asked to reset your Lifelong password. "
+            "Reset your G-one password",
+            f"{mail.greeting(user.full_name)}\n\nSomeone (hopefully you) asked to reset your G-one password. "
             f"Open this link within {RESET_MINUTES} minutes to choose a new one:\n\n{link}\n\n"
             "If it wasn't you, ignore this email: your password stays the same.",
         )

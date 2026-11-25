@@ -22,7 +22,7 @@ def _box() -> Fernet:
 def new_secret(user: User) -> tuple[str, str]:
     secret = pyotp.random_base32()
     user.totp_secret = _box().encrypt(secret.encode()).decode()
-    return secret, pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name="Lifelong")
+    return secret, pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name="G-one")
 
 
 def check_totp(user: User, code: str) -> bool:

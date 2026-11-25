@@ -67,7 +67,7 @@ export function Root() {
   const { pathname } = useLocation();
   useEffect(() => {
     const title = TITLES.find(([re]) => re.test(pathname))?.[1];
-    document.title = title ? `${title} · Lifelong` : "Lifelong - health that grows with you";
+    document.title = title ? `${title} · G-one` : "G-one - health that grows with you";
   }, [pathname]);
   // New page, new scroll position. A person's tabs count as one page so switching tabs doesn't jump.
   const page = pathname.split("/").slice(0, 4).join("/");
@@ -104,7 +104,7 @@ function Screen({ code, title, body, children }: { code: string; title: ReactNod
 
 export function NotFoundPage() {
   useEffect(() => {
-    document.title = "Page not found · Lifelong";
+    document.title = "Page not found · G-one";
   }, []);
   return <Screen code="404" title={<>This page doesn't <span className="font-serif font-normal italic">exist</span></>} body="The link may be old or mistyped." />;
 }
@@ -131,7 +131,7 @@ export function ErrorPage() {
   if (isRouteErrorResponse(error) && error.status === 404) return <NotFoundPage />;
   return (
     <Screen code="Something broke" title={<>That wasn't <span className="font-serif font-normal italic">supposed</span> to happen</>}
-      body={stale ? "A newer version of Lifelong is available. Reload to get it." : "Your saved records are safe. Try reloading the page."}>
+      body={stale ? "A newer version of G-one is available. Reload to get it." : "Your saved records are safe. Try reloading the page."}>
       <button onClick={() => location.reload()} className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-medium text-ink-950">
         <RotateCcw size={15} /> Reload
       </button>
