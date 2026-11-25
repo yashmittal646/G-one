@@ -120,7 +120,7 @@ export type PrescriptionDraft = {
   document_id: string;
   medications: { name: string; dose: string | null; frequency: string | null; days: number | null }[];
 };
-export type ExtractResult = { kind: "report"; results: LabResult[] } | { kind: "prescription"; draft: PrescriptionDraft };
+export type ExtractResult = ({ kind: "report"; results: LabResult[] } | { kind: "prescription"; draft: PrescriptionDraft }) & { warnings?: string[] };
 
 const pid = (id: string) => ({ path: { profile_id: id } });
 

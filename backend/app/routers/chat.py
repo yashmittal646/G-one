@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.ai.prompts import (
     HELPLINES,
     adult_system_prompt,
+    as_data,
     care_turn_reminder,
     child_system_prompt,
     child_turn_reminder,
@@ -128,7 +129,7 @@ def _system_prompt(db: Session, conv: Conversation, profile: Profile, topic: str
         prompt = child_system_prompt(profile, puberty_started, topic)
         if age_on(profile.dob) >= settings.self_login_age:
             # Teens get answers grounded in their own record (only they can see this chat).
-            prompt += "\n\nTheir health record (from the app):\n" + health_summary(db, profile, include_private=True)
+            prompt += "\n\nTheir health record (from the app):\n" + as_data(health_summary(db, profile, include_private=True))
         return prompt
     if conv.persona == "guardian":
         return guardian_system_prompt(profile, health_summary(db, profile))
@@ -158,7 +159,7 @@ async def send_message(conversation_id: str, body: ChatIn, db: DB, actor: Curren
     else:
         system = _system_prompt(db, conv, profile)
         # Deterministic allergy check on medicines named in the question (e.g. Augmentin vs penicillin allergy).
-        reminder = care_turn_reminder(allergy_conflicts(recorded_allergies(db, profile.id), [body.message]))
+        reminder = care_turn_reminder(allergy_conflicts(recorded_allergies(db, profile.id), [body.message]), age_on(profile.dob))
 
     history = [{"role": m.role, "content": m.content} for m in conv.messages[-HISTORY_LIMIT:]]
     history.append({"role": "user", "content": body.message})

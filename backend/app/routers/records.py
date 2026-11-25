@@ -176,15 +176,16 @@ async def extract_document(profile_id: str, document_id: str, db: DB, actor: Cur
     try:
         if doc.kind == DocumentKind.prescription:
             draft = await extract_prescription(doc.content_type, data)
+            warnings = draft.pop("warnings")
             doc.extraction_status = "done"
             db.commit()
-            return {"kind": "prescription", "draft": {**draft, "document_id": doc.id}}
+            return {"kind": "prescription", "draft": {**draft, "document_id": doc.id}, "warnings": warnings}
 
         extracted = await extract_labs(doc.content_type, data)
     except UnreadableFile:
         doc.extraction_status = "failed"
         db.commit()
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "This PDF is damaged or protected, so it can't be read. Try a photo of it.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "This PDF is damaged, protected, or only a scanned picture, so its text can't be read. Try a photo of it.")
     except AIUnavailable:
         doc.extraction_status = "failed"
         db.commit()
@@ -202,7 +203,7 @@ async def extract_document(profile_id: str, document_id: str, db: DB, actor: Cur
     db.add_all(labs)
     doc.extraction_status = "done"
     db.commit()
-    return {"kind": "report", "results": [_lab_out(lab) for lab in labs]}
+    return {"kind": "report", "results": [_lab_out(lab) for lab in labs], "warnings": extracted["warnings"]}
 
 
 def _parse_date(value: str | None) -> date | None:

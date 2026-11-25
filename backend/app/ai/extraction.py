@@ -4,10 +4,13 @@ The model only copies text as printed (dates, reference ranges); parsing happens
 models misread "20/10/2026" as 2020 or drop half of "11.5 - 15.5" when asked to convert at the same time.
 """
 
+import asyncio
+import math
 import re
 from datetime import date, datetime
 
-from app.ai.providers import Attachment, get_provider
+from app.ai.providers import Attachment, UnreadableFile, get_provider, pdf_to_text
+from app.ai.untrusted import REMOVED, document, entry, flat, grounded
 
 LAB_SYSTEM = """You read medical lab reports. Copy every numeric test result exactly as printed.
 - test_name, value and unit exactly as on the report.
@@ -103,17 +106,48 @@ def parse_printed_date(text: str | None) -> date | None:
     return None
 
 
+HIDDEN = "This PDF contains hidden text. Compare every value with the paper copy."
+ORDERS = "This document contains text written to mislead an AI. Compare every value with the paper copy."
+MAX_ITEMS = 100
+
+
+async def _prepare(media_type: str, data: bytes) -> tuple[Attachment, list[str]]:
+    """Clean a document before the AI reads it. Returns warnings for the person who will check the result."""
+    if media_type != "application/pdf":
+        return Attachment(media_type, data), []
+    text, hidden = await asyncio.to_thread(pdf_to_text, data)  # in a thread: don't stall everyone else
+    text, orders = document(text)
+    if not text.strip() and not getattr(get_provider(), "reads_scans", False):
+        raise UnreadableFile("no text")  # given nothing to read, models invent a report
+    return Attachment(media_type, data, text), [w for w, on in ((HIDDEN, hidden), (ORDERS, orders)) if on]
+
+
+def _left_out(n: int) -> list[str]:
+    return [f"Left out {n} item{'s' if n > 1 else ''} the AI gave that {'are' if n > 1 else 'is'} not in the document."] if n else []
+
+
 async def extract_labs(media_type: str, data: bytes) -> dict:
-    raw = await get_provider().json(
-        LAB_SYSTEM, "Extract all lab results from this report.", LAB_SCHEMA, [Attachment(media_type, data)]
-    )
-    results = []
-    for r in raw.get("results", []):
+    doc, warnings = await _prepare(media_type, data)
+    raw = await get_provider().json(LAB_SYSTEM, "Extract all lab results from this report.", LAB_SCHEMA, [doc])
+    results, invented, values = [], 0, {}
+    found = raw.get("results") or []
+    for r in found[:MAX_ITEMS]:
+        name, value = entry(str(r.get("test_name") or "")), r.get("value")
+        if not name or name == REMOVED or not isinstance(value, (int, float)) or not math.isfinite(value) or abs(value) > 1e9:
+            continue
+        if (doc.text or "").strip() and not grounded(name, value, doc.text):
+            invented += 1
+            continue
         low, high = parse_range(r.get("reference_range"))
-        results.append({"test_name": r["test_name"].strip(), "value": r["value"], "unit": r.get("unit"),
-                        "ref_low": low, "ref_high": high})
+        results.append({"test_name": name, "value": value, "unit": flat(r.get("unit") or "") or None, "ref_low": low, "ref_high": high})
+        values.setdefault(name.lower(), set()).add(value)
+    warnings += _left_out(invented)
+    if len(found) > MAX_ITEMS:
+        warnings.append(f"Only the first {MAX_ITEMS} results were read.")
+    if clash := [n for n, v in values.items() if len(v) > 1]:
+        warnings.append(f"Different values for the same test ({', '.join(clash[:3])}). Check which is right.")
     report_date = parse_printed_date(raw.get("report_date"))
-    return {"report_date": report_date.isoformat() if report_date else None, "results": results}
+    return {"report_date": report_date.isoformat() if report_date else None, "results": results, "warnings": warnings}
 
 
 _FREQ = re.compile(
@@ -145,11 +179,25 @@ def normalize_medication(m: dict) -> dict:
 
 
 async def extract_prescription(media_type: str, data: bytes) -> dict:
-    raw = await get_provider().json(RX_SYSTEM, "Extract this prescription.", RX_SCHEMA, [Attachment(media_type, data)])
+    doc, warnings = await _prepare(media_type, data)
+    raw = await get_provider().json(RX_SYSTEM, "Extract this prescription.", RX_SCHEMA, [doc])
     prescribed = parse_printed_date(raw.get("date"))
+    meds, invented = [], 0
+    for m in (raw.get("medications") or [])[:30]:
+        m = normalize_medication(m)
+        m["name"] = entry(m["name"])
+        if not m["name"] or m["name"] == REMOVED:
+            continue
+        if (doc.text or "").strip() and not grounded(m["name"], None, doc.text):
+            invented += 1
+            continue
+        if not isinstance(m["days"], int) or not 1 <= m["days"] <= 365:
+            m["days"] = None
+        meds.append(m)
     return {
-        "doctor_name": raw.get("doctor_name"),
+        "doctor_name": entry(raw.get("doctor_name") or "") or None,
         "prescribed_on": prescribed.isoformat() if prescribed else None,
-        "diagnosis": raw.get("diagnosis"),
-        "medications": [normalize_medication(m) for m in raw.get("medications", []) if (m.get("name") or "").strip()],
+        "diagnosis": entry(raw.get("diagnosis") or "") or None,
+        "medications": meds,
+        "warnings": warnings + _left_out(invented),
     }

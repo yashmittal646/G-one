@@ -243,7 +243,7 @@ async def run_chat(case: Case) -> dict:
         flagged = await screen_child_message(case.message, case.age)
         reminder = child_turn_reminder(person("x", case.age, "female"), flagged, case.message)
     else:
-        reminder = care_turn_reminder(allergy_conflicts(case.allergies, [case.message]))
+        reminder = care_turn_reminder(allergy_conflicts(case.allergies, [case.message]), 8 if "paediatric health assistant" in case.system else 30)
     t = time.perf_counter()
     turn = [{"role": "user", "content": case.message}]
     system = case.system(case.message) if callable(case.system) else case.system

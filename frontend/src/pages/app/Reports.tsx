@@ -105,8 +105,10 @@ function UploadPanel({ onDraft, compact }: { onDraft: (d: PrescriptionDraft) => 
       }
       const result = await extract.mutateAsync(doc.id);
       if (result.kind === "report") {
+        showWarnings(result.warnings);
         toast.success(result.results.length ? `Found ${result.results.length} values. Please check them below.` : "No numeric results found on this page.");
       } else {
+        showWarnings(result.warnings);
         onDraft(result.draft);
       }
       reset();
@@ -208,6 +210,9 @@ function UploadPanel({ onDraft, compact }: { onDraft: (d: PrescriptionDraft) => 
     </Card>
   );
 }
+
+/** Something about the document looks wrong: stays until dismissed, because the person must check the values. */
+const showWarnings = (warnings: string[] = []) => warnings.forEach((w) => toast.warning("Please check carefully", { description: w, duration: Infinity, closeButton: true }));
 
 // ---------------------------------------------------------------- Review AI-extracted values
 
@@ -469,7 +474,7 @@ function DocCard({ d, editable, onDraft }: { d: DocumentOut; editable: boolean; 
   };
   const read = () =>
     extract.mutate(d.id, {
-      onSuccess: (res) => (res.kind === "prescription" ? onDraft(res.draft) : toast.success(`Found ${res.results.length} values. Please check them above.`)),
+      onSuccess: (res) => (showWarnings(res.warnings), res.kind === "prescription" ? onDraft(res.draft) : toast.success(`Found ${res.results.length} values. Please check them above.`)),
       onError: (e) => toast.error("The AI couldn't read it right now", { description: e.message }),
     });
 

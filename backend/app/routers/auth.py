@@ -34,7 +34,7 @@ def _send_verification(user: User, background: BackgroundTasks) -> None:
     token = create_token({"sub": user.id, "kind": "verify", "email": user.email}, 3 * 24 * 60)
     link = f"{settings.public_url.rstrip('/')}/verify-email#token={token}"
     background.add_task(mail.send, user.email, "Confirm your email for Lifelong",
-                        f"Hi {user.full_name},\n\nOpen this link to confirm this is your email:\n\n{link}\n\n"
+                        f"{mail.greeting(user.full_name)}\n\nOpen this link to confirm this is your email:\n\n{link}\n\n"
                         "If you didn't create a Lifelong account, ignore this email.")
 
 
@@ -126,7 +126,7 @@ def _start_reset(email: str) -> None:
         mail.send(
             user.email,
             "Reset your Lifelong password",
-            f"Hi {user.full_name},\n\nSomeone (hopefully you) asked to reset your Lifelong password. "
+            f"{mail.greeting(user.full_name)}\n\nSomeone (hopefully you) asked to reset your Lifelong password. "
             f"Open this link within {RESET_MINUTES} minutes to choose a new one:\n\n{link}\n\n"
             "If it wasn't you, ignore this email: your password stays the same.",
         )

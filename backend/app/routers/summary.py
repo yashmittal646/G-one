@@ -8,8 +8,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.ai.prompts import health_summary
+from app.ai.prompts import as_data, health_summary
 from app.ai.providers import AIUnavailable, get_provider
+from app.ai.untrusted import entry
 from app.deps import DB, CurrentActor
 from app.models import (
     Appointment,
@@ -238,11 +239,14 @@ async def visit_summary(profile_id: str, body: VisitSummaryIn, db: DB, actor: Cu
     not_shared(role)
     ai_use(actor.key)
     facts = health_summary(db, profile, include_private=role is Role.self_)
-    prompt = f"Visit reason: {body.reason or 'general consultation'}\n\nPatient: {profile.display_name}, " \
-             f"{age_on(profile.dob)} years, {profile.sex}\n\nRecord:\n{facts}"
+    prompt = f"Visit reason: {body.reason or 'general consultation'}\n\nPatient: {entry(profile.display_name)}, " \
+             f"{age_on(profile.dob)} years, {profile.sex}\n\nRecord:\n{as_data(facts)}"
     try:
         result = await get_provider().json(_VISIT_SYSTEM, prompt, _VISIT_SCHEMA)
     except AIUnavailable:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The assistant is offline right now. Please try again later.")
-    return VisitSummaryOut(**result, facts=facts)
+    try:
+        return VisitSummaryOut(**result, facts=facts)
+    except (TypeError, ValueError):
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The assistant's answer was incomplete. Please try again.")
 
