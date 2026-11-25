@@ -39,7 +39,7 @@ export function AppLayout() {
   const list = profiles.data ?? [];
   // A teen with their own login (and no one else to look after) lives in the child window.
   const ownIsTeen = list.length === 1 && list[0].role === "self" && list[0].window === "child";
-  if (ownIsTeen) return <Navigate to="/kid" replace />;
+  if (ownIsTeen) return <Navigate to={location.pathname === "/app/settings" ? "/account" : "/kid"} replace />;
 
   const logout = () => {
     signOut();

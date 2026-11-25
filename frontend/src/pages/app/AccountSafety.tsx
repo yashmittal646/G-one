@@ -35,7 +35,7 @@ function Switch({ on, disabled, label, hint, onChange }: { on: boolean; disabled
 
 // ---------------------------------------------------------------- reminders
 
-export function RemindersSection({ index, unconfirmed }: { index: number; unconfirmed: boolean }) {
+export function RemindersSection({ index, unconfirmed, teen = false }: { index: number; unconfirmed: boolean; teen?: boolean }) {
   const prefs = useReminders();
   const setEmail = useSetReminders();
   const add = useAddPush();
@@ -78,7 +78,7 @@ export function RemindersSection({ index, unconfirmed }: { index: number; unconf
     <AccentCard index={index} className="p-6 sm:p-7">
       <SectionTitle icon={<BellRing size={16} />} title="Reminders" />
       <p className="-mt-1 mb-1 text-[13.5px] leading-relaxed text-white/50">
-        At most one message a day, only when something is new: check-ups, vaccines, and medicines that are ending. Details stay inside the app.
+        At most one message a day, only when something is new: check-ups, vaccines, {teen ? "medicines that are ending, and new lessons" : "and medicines that are ending"}. Details stay inside the app.
       </p>
       {!p ? (prefs.isError ? <Problem error={prefs.error} /> : <Skeleton className="h-28" />) : (
         <div className="divide-y divide-white/[0.06]">
@@ -113,7 +113,7 @@ export function TwoStepSection({ on, index }: { on: boolean; index: number }) {
       <SectionTitle icon={<ShieldCheck size={16} />} title="Two-step login" />
       <p className="-mt-1 mb-4 text-[13.5px] leading-relaxed text-white/50">
         {on ? "On. Logging in on a new device needs your password and a code from your authenticator app."
-          : "Optional. Protects your family's records even if someone learns your password, using a free app such as Google Authenticator."}
+          : "Optional. Protects your records even if someone learns your password, using a free app such as Google Authenticator."}
       </p>
       <Button variant="secondary" onClick={() => setDialog(on ? "off" : "setup")}>{on ? "Turn off" : "Set up"}</Button>
       <Modal open={!!dialog} onClose={close} title={dialog === "off" ? "Turn off two-step login?" : "Set up two-step login"}>
@@ -182,7 +182,7 @@ function TurnOff({ done }: { done: () => void }) {
 
 // ---------------------------------------------------------------- devices
 
-export function DevicesSection({ index }: { index: number }) {
+export function DevicesSection({ index, teen = false }: { index: number; teen?: boolean }) {
   const sessions = useSessions();
   const end = useEndSession();
   const out = useLogoutEverywhere();
@@ -191,7 +191,7 @@ export function DevicesSection({ index }: { index: number }) {
   return (
     <AccentCard index={index} className="p-6 sm:p-7">
       <SectionTitle icon={<MonitorSmartphone size={16} />} title="Devices" />
-      <p className="-mt-1 mb-2 text-[13.5px] leading-relaxed text-white/50">Where you're signed in. Signing a device out also closes any kid mode left open on it.</p>
+      <p className="-mt-1 mb-2 text-[13.5px] leading-relaxed text-white/50">Where you're signed in.{!teen && " Signing a device out also closes any kid mode left open on it."}</p>
       {sessions.isLoading ? <Skeleton className="h-20" /> : sessions.isError ? <Problem error={sessions.error} /> : (
         <ul className="mb-4 max-h-64 divide-y divide-white/[0.06] overflow-y-auto">
           {sessions.data?.map((s) => (

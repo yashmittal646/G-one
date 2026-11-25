@@ -13,6 +13,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/forgot-password/, "Forgot password"],
   [/^\/reset-password/, "Choose a new password"],
   [/^\/verify-email/, "Confirm your email"],
+  [/^\/account/, "Account settings"],
   [/^\/unsubscribe/, "Stop reminder emails"],
   [/^\/privacy/, "Privacy policy"],
   [/^\/terms/, "Terms of use"],

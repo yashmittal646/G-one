@@ -1,41 +1,56 @@
-import { Bot, HeartPulse, KeyRound, Trash2, UserRound } from "lucide-react";
+import { ArrowLeft, Bot, HeartPulse, KeyRound, Trash2, UserRound } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/queries";
 import { useChangePassword, useDeleteAccount, useResendVerification, useServerInfo, useStartOwnProfile, useUpdateMe } from "../../api/queries6";
 import { AccentCard, SectionTitle } from "../../components/app/fancy";
 import { Button, Field, Input, Modal, PageHeader, PasswordInput, Segmented, Skeleton } from "../../components/app/ui";
-import { useAuthActions } from "../../lib/auth";
+import { returnTo, useAuthActions, useSession } from "../../lib/auth";
 import { isoToday } from "../../lib/format";
 import { LegalLinks } from "../legal/LegalLinks";
 import { ChangeEmail, DevicesSection, RemindersSection, TwoStepSection } from "./AccountSafety";
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
 
-export default function SettingsPage() {
+/** Teens with their own login live in the child window, which has no sidebar: the same settings on a page of their own. */
+export function TeenSettingsPage() {
+  const session = useSession();
+  if (!session) return <Navigate to="/login" replace state={returnTo("/account")} />;
+  if (session.kind === "child") return <Navigate to="/kid" replace />; // kid mode: the account belongs to the grown-up
+  return (
+    <div className="min-h-svh bg-[radial-gradient(ellipse_at_top,#17132f,#06060c_60%)] px-5 pb-20 pt-6 text-white sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <Link to="/kid/me" className="mb-8 inline-flex items-center gap-2 py-2 text-[14.5px] text-white/60 hover:text-white"><ArrowLeft size={17} /> Back to my space</Link>
+        <SettingsPage teen />
+      </div>
+    </div>
+  );
+}
+
+export default function SettingsPage({ teen = false }: { teen?: boolean }) {
   const me = useMe();
   if (me.isLoading || !me.data) return <Skeleton className="h-96 rounded-[24px]" />;
   return (
     <div>
       <PageHeader title={<>Account <span className="font-serif font-normal italic">settings</span></>} subtitle={me.data.email} />
       <div className="grid gap-5 lg:grid-cols-2">
-        <AccountSection name={me.data.full_name} email={me.data.email} unconfirmed={me.data.needs_email_check} />
+        <AccountSection name={me.data.full_name} email={me.data.email} unconfirmed={me.data.needs_email_check} teen={teen} />
         {!me.data.own_profile_id ? <TrackSelfSection /> : <AiSection />}
-        <PasswordSection />
-        <RemindersSection index={3} unconfirmed={me.data.needs_email_check} />
+        <PasswordSection teen={teen} />
+        <RemindersSection index={3} teen={teen} unconfirmed={me.data.needs_email_check} />
         <TwoStepSection index={4} on={me.data.two_step} />
-        <DevicesSection index={5} />
+        <DevicesSection index={5} teen={teen} />
         {!me.data.own_profile_id && <AiSection />}
-        <DeleteSection />
+        <DeleteSection teen={teen} />
       </div>
       <LegalLinks className="mt-10" />
     </div>
   );
 }
 
-function AccountSection({ name, email, unconfirmed }: { name: string; email: string; unconfirmed: boolean }) {
+function AccountSection({ name, email, unconfirmed, teen }: { name: string; email: string; unconfirmed: boolean; teen: boolean }) {
   const resend = useResendVerification();
   const update = useUpdateMe();
   const [value, setValue] = useState(name);
@@ -51,13 +66,13 @@ function AccountSection({ name, email, unconfirmed }: { name: string; email: str
               onClick={() => update.mutate(value, { onSuccess: () => toast.success("Name saved"), onError: (e) => toast.error(errorText(e)) })}>Save</Button>
           </div>
         </Field>
-        <Field label="Email" htmlFor="a-email" hint="Used to sign in. Other guardians add you with it.">
+        <Field label="Email" htmlFor="a-email" hint={teen ? "Used to sign in. Keep it to an inbox only you can open." : "Used to sign in. Other guardians add you with it."}>
           <Input id="a-email" value={email} disabled />
         </Field>
         <ChangeEmail />
         {unconfirmed && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border hairline bg-white/[0.03] p-4 text-[13.5px] text-white/60">
-            <span>Your email isn't confirmed yet. Until it is, others can't add you as a guardian or share with you.</span>
+            <span>{teen ? "Your email isn't confirmed yet. Confirm it to get reminder emails." : "Your email isn't confirmed yet. Until it is, others can't add you as a guardian or share with you."}</span>
             <Button size="sm" variant="secondary" loading={resend.isPending}
               onClick={() => resend.mutate(undefined, { onSuccess: () => toast.success("Link sent", { description: "Check your inbox, and spam." }), onError: (e) => toast.error(errorText(e)) })}>Send the link</Button>
           </div>
@@ -85,7 +100,7 @@ function TrackSelfSection() {
   );
 }
 
-function PasswordSection() {
+function PasswordSection({ teen }: { teen: boolean }) {
   const change = useChangePassword();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -102,7 +117,7 @@ function PasswordSection() {
       <SectionTitle icon={<KeyRound size={16} />} title="Password" />
       <form onSubmit={submit} className="space-y-4">
         <Field label="Current password" htmlFor="p-cur"><PasswordInput id="p-cur" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
-        <Field label="New password" htmlFor="p-new" hint="At least 8 characters. This is also the password for leaving kid mode.">
+        <Field label="New password" htmlFor="p-new" hint={teen ? "At least 8 characters. Don't share it, even with family." : "At least 8 characters. This is also the password for leaving kid mode."}>
           <PasswordInput id="p-new" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
         </Field>
         <Field label="New password again" htmlFor="p-again" error={mismatch ? "The two passwords don't match" : undefined}>
@@ -133,7 +148,7 @@ function AiSection() {
   );
 }
 
-function DeleteSection() {
+function DeleteSection({ teen }: { teen: boolean }) {
   const del = useDeleteAccount();
   const { signOut } = useAuthActions();
   const navigate = useNavigate();
@@ -143,12 +158,14 @@ function DeleteSection() {
     <AccentCard index={5} className="p-6 sm:p-7 lg:col-span-2">
       <SectionTitle icon={<Trash2 size={16} />} title="Delete account" />
       <p className="-mt-1 mb-4 max-w-2xl text-[13.5px] leading-relaxed text-white/50">
-        Deletes your login and your own health records. Children's profiles stay with their other guardians. If you're a child's only guardian, add another guardian or delete that profile first.
+        {teen
+          ? "Deletes your login and everything private to you: chats, moods and period dates. Your health records stay with your guardians."
+          : "Deletes your login and your own health records. Children's profiles stay with their other guardians. If you're a child's only guardian, add another guardian or delete that profile first."}
       </p>
       <Button variant="ghost" className="text-rose hover:bg-rose/10 hover:text-rose" icon={<Trash2 size={15} />} onClick={() => setOpen(true)}>Delete my account</Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Delete your account?">
         <div className="space-y-5">
-          <p className="text-[14px] text-white/60">This can't be undone. Download your record from your profile's Settings tab first if you want a copy.</p>
+          <p className="text-[14px] text-white/60">{teen ? "This can't be undone." : "This can't be undone. Download your record from your profile's Settings tab first if you want a copy."}</p>
           <Field label="Your password" htmlFor="d-pw"><PasswordInput id="d-pw" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
           {del.isError && <p role="alert" className="text-[13.5px] text-rose">{errorText(del.error)}</p>}
           <div className="flex justify-end gap-2">

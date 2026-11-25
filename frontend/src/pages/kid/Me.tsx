@@ -1,6 +1,6 @@
 import { format, parseISO } from "date-fns";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarHeart, Check, EyeOff, Eye, Lock, LogOut } from "lucide-react";
+import { CalendarHeart, Check, EyeOff, Eye, Lock, LogOut, Settings } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -29,6 +29,11 @@ export default function MePage() {
       {showCycle && <Periods />}
       {stage.reads && <Privacy showCycle={showCycle} />}
 
+      {!kidMode && (
+        <button onClick={() => navigate("/account")} className="k-btn k-btn-quiet flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-extrabold">
+          <Settings size={17} /> Account settings
+        </button>
+      )}
       {!kidMode && (
         <button onClick={() => { signOut(); navigate("/login", { replace: true }); }} className="k-btn k-btn-quiet flex h-14 w-full items-center justify-center gap-2 rounded-full text-[15px] font-extrabold">
           <LogOut size={17} /> Log out

@@ -37,6 +37,7 @@ const KidChat = lazy(() => import("./pages/kid/KidChat"));
 const KidMe = lazy(() => import("./pages/kid/Me"));
 const PersonSettingsPage = lazy(() => import("./pages/app/PersonSettings"));
 const SettingsPage = lazy(() => import("./pages/app/Settings"));
+const TeenSettingsPage = lazy(() => import("./pages/app/Settings").then((m) => ({ default: m.TeenSettingsPage })));
 const EmergencyPage = lazy(() => import("./pages/Emergency"));
 const KidGames = lazy(() => import("./pages/kid/Games"));
 const KidGame = lazy(() => import("./pages/kid/Games").then((m) => ({ default: m.GamePage })));
@@ -47,7 +48,7 @@ function GuestOnly({ children }: { children: ReactNode }) {
   const from = (useLocation().state as { from?: string } | null)?.from;
   if (!session) return children;
   // Back to the page they were on when the session ended (only ever one of our own pages).
-  const back = session.kind === "user" && from && /^\/(app|kid)(\/|$)/.test(from) ? from : homeFor(session);
+  const back = session.kind === "user" && from && /^\/(app|kid|account)(\/|$)/.test(from) ? from : homeFor(session);
   return <Navigate to={back} replace />;
 }
 
@@ -69,6 +70,7 @@ export const router = createBrowserRouter([
       { path: "/claim", element: <GuestOnly><ClaimPage /></GuestOnly> },
       { path: "/forgot-password", element: <ForgotPasswordPage /> },
       { path: "/reset-password", element: <ResetPasswordPage /> },
+      { path: "/account", element: <TeenSettingsPage /> },
       { path: "/unsubscribe", element: <UnsubscribePage /> },
       { path: "/privacy", element: <PrivacyPage /> },
       { path: "/terms", element: <TermsPage /> },
