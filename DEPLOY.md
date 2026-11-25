@@ -15,6 +15,9 @@ host that runs a Dockerfile (Render, Koyeb, Fly.io, ...).
    | `PUBLIC_URL` | the site's address, e.g. `https://lifelong.onrender.com` |
    | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | for password-reset and confirm-your-email messages (e.g. Brevo's free plan). Strongly recommended: without it emails are never confirmed |
    | `TRUSTED_PROXIES` | how many proxies the host puts in front of the app. The Dockerfile says 1 (Render, Fly, Railway); use 2 behind Cloudflare as well. Too high lets visitors fake their address |
+   | `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY` | phone notifications (free): `python -m scripts.vapid_keys`. Changing them later makes everyone turn notifications on again |
+   | `CRON_SECRET` | 24+ random characters, for the daily job (see Reminders) |
+   | `ALERT_EMAIL`, `CONTACT_EMAIL`, `OPERATOR_NAME` | who hears about crashes; who gets help requests and who runs the site (the last two are shown publicly) |
    | `AI_PROVIDER` ... | see below |
 
    The server refuses to start in production with the default secret, a local SQLite file or a non-https address.
@@ -27,6 +30,26 @@ The hosted server can't see Ollama on your laptop. Either
 - set `AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` (paid).
 
 Without either, everything else works and the assistant says it's offline.
+
+## Reminders on a host that sleeps
+Have a free scheduler (cron-job.org, or a GitHub Actions schedule) send `POST https://YOUR-SITE/api/internal/run-daily`
+with the header `X-Cron-Secret: <CRON_SECRET>` a few times each morning after 7:00 India time. Repeats are harmless:
+each person gets at most one message a day, and nothing is sent at night.
+
+## Backups
+On your own computer, with `DATABASE_URL` and `BACKUP_KEY` in `backend/.env`:
+```powershell
+cd D:\personalpbackend; .venv\Scripts\python -m scripts.backup save D:\lifelong-backups
+```
+It encrypts everything (uploaded files too), checks the backup by restoring it, and keeps the newest 14. To run it daily:
+```powershell
+schtasks /create /tn "Lifelong backup" /sc daily /st 21:00 /tr "cmd /c cd /d D:\personalpbackend && .venv\Scripts\python -m scripts.backup save D:\lifelong-backups"
+```
+Keep a copy of `BACKUP_KEY` away from this computer: without it no backup can be opened. To restore, make an **empty**
+database and run `python -m scripts.backup restore FILE --to "postgresql://..."`. Keep the same `JWT_SECRET`, or
+people with two-step login will need a recovery code.
+
+Without `CONTACT_EMAIL`, read help requests with `python -m scripts.support`.
 
 ## Good to know
 - Uploaded reports are stored in the database (`FILE_STORAGE=database`), so they survive restarts.

@@ -1,5 +1,6 @@
 import logging
 from contextlib import asynccontextmanager
+from datetime import timedelta, timezone
 
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI, Request
@@ -13,13 +14,15 @@ from app.database import SessionLocal
 from app.headers import SecurityHeaders
 from app.limits import BodyLimit
 from app.migrate import upgrade_db
-from app.routers import auth, care, chat, home, kid, learning, profiles, records, summary, tracking, wellbeing
+from app.routers import account, auth, care, chat, home, kid, learning, profiles, records, summary, tracking, wellbeing
+from app.services import alerts
 from app.services.content_seed import seed_content
 from app.services.jobs import run_daily
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("app")
 settings = get_settings()
+IST = timezone(timedelta(hours=5, minutes=30))
 check_production(settings)
 
 
@@ -32,7 +35,7 @@ async def lifespan(_: FastAPI):
     scheduler = None
     if settings.run_scheduler:
         scheduler = BackgroundScheduler()
-        scheduler.add_job(run_daily, "cron", hour=7, minute=0, id="daily")
+        scheduler.add_job(run_daily, "cron", hour=7, minute=0, timezone=IST, id="daily")
         scheduler.add_job(run_daily, id="startup")  # catch up once on boot
         scheduler.start()
     yield
@@ -62,7 +65,7 @@ app.add_middleware(BodyLimit)
 app.add_middleware(SecurityHeaders, extra={"Cache-Control": "no-store"})
 
 
-for r in (auth, profiles, records, tracking, care, wellbeing, summary, learning, chat, home, kid):
+for r in (auth, account, profiles, records, tracking, care, wellbeing, summary, learning, chat, home, kid):
     app.include_router(r.router)
 
 
@@ -82,12 +85,13 @@ async def _out_of_range(_: Request, exc: OverflowError):
 async def _unexpected(request: Request, exc: Exception):
     # Log the details for us; give people a plain message (never a stack trace).
     log.exception("Unhandled error on %s %s", request.method, request.url.path)
+    alerts.crash(f"{request.method} {request.url.path}", exc)
     return JSONResponse(status_code=500, content={"detail": "Something went wrong on our side. Please try again in a moment."})
 
 
 @app.get("/health", tags=["system"])
 def health():
-    return {"status": "ok", "ai_provider": settings.ai_provider}
+    return {"status": "ok", "ai_provider": settings.ai_provider, "contact_email": settings.contact_email, "operator_name": settings.operator_name}
 
 
 @app.get("/health/ready", tags=["system"])

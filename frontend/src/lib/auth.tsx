@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
 import { type Session, tokenStore } from "../api/client";
+import { forgetDevice } from "./push";
 
 /** Current session (re-renders on login / logout / 401). */
 export function useSession(): Session | null {
@@ -25,6 +26,7 @@ export function useAuthActions() {
   );
   const signOut = useCallback(() => {
     signedOutOnPurpose = true;
+    forgetDevice();
     tokenStore.clear();
     qc.clear();
   }, [qc]);

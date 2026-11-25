@@ -4,7 +4,7 @@ import pytest
 
 from app.main import app
 from app.models import User
-from tests.conftest import add_child, child_session, h, signup, years_ago
+from tests.conftest import add_child, add_guardian, child_session, h, signup, years_ago
 
 PDF = b"%PDF-1.4 junk"
 
@@ -19,7 +19,7 @@ def own_id(client, user):
 
 def test_every_route_needs_a_login_except_the_public_ones(client):
     public = {"/auth/signup", "/auth/login", "/auth/forgot-password", "/auth/reset-password", "/auth/verify-email",
-              "/auth/claim", "/emergency/{token}", "/health", "/health/ready"}
+              "/auth/claim", "/reminders/unsubscribe", "/support", "/emergency/{token}", "/health", "/health/ready"}
     for path, ops in app.openapi()["paths"].items():
         for method in ops:
             r = client.request(method, path.replace("{", "").replace("}", ""), json={})
@@ -48,7 +48,7 @@ def test_kid_mode_ends_with_the_guardians_session(client, how):
     elif how == "password":
         client.post("/auth/change-password", headers=h(parent), json={"current_password": "password123", "new_password": "newpassword1"})
     else:
-        client.post(f"/profiles/{kid}/guardians", headers=h(parent), json={"email": other["email"]})
+        add_guardian(client, parent, other, kid)
         me = client.get("/auth/me", headers=h(parent)).json()["id"]
         client.delete(f"/profiles/{kid}/guardians/{me}", headers=h(other))
     assert client.get(f"/profiles/{kid}", headers=child).status_code == 401

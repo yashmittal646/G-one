@@ -32,12 +32,13 @@ export function FormError({ message }: { message: string | null }) {
 
 // ---------------------------------------------------------------- Login
 
-type LoginForm = { email: string; password: string };
+type LoginForm = { email: string; password: string; code?: string };
 
 export function LoginPage() {
   const { signIn } = useAuthActions();
   const interrupted = !!(useLocation().state as { from?: string } | null)?.from;
   const [error, setError] = useState<string | null>(null);
+  const [needsCode, setNeedsCode] = useState(false);
   const { register, handleSubmit, formState } = useForm<LoginForm>();
 
   const onSubmit = handleSubmit(async (values) => {
@@ -46,6 +47,7 @@ export function LoginPage() {
       const { access_token } = await call(api.POST("/auth/login", { body: values }));
       signIn(access_token); // GuestOnly then sends them to where they were going
     } catch (e) {
+      if (e instanceof ApiError && e.status === 428) return setNeedsCode(true); // two-step login
       setError(e instanceof ApiError ? e.message : String(e));
     }
   });
@@ -72,6 +74,11 @@ export function LoginPage() {
           <PasswordInput id="password" autoComplete="current-password" invalid={!!formState.errors.password}
             {...register("password", { required: "Enter your password" })} />
         </Field>
+        {needsCode && (
+          <Field label="Code from your authenticator app" htmlFor="code" hint="Lost your phone? Use a recovery code.">
+            <Input id="code" autoFocus autoComplete="one-time-code" maxLength={20} {...register("code", { required: true })} />
+          </Field>
+        )}
         <div className="-mt-2 text-right">
           <Link to="/forgot-password" className="text-[13.5px] text-white/50 underline-offset-4 hover:text-white hover:underline">Forgot password?</Link>
         </div>
@@ -86,7 +93,7 @@ export function LoginPage() {
 
 // ---------------------------------------------------------------- Signup
 
-type SignupForm = { full_name: string; email: string; password: string; trackSelf: boolean; dob: string; sex?: "female" | "male" | "other" };
+type SignupForm = { full_name: string; email: string; password: string; trackSelf: boolean; terms: boolean; dob: string; sex?: "female" | "male" | "other" };
 
 export function SignupPage() {
   const { signIn } = useAuthActions();
@@ -96,11 +103,11 @@ export function SignupPage() {
   const trackSelf = watch("trackSelf");
   const sex = watch("sex");
 
-  const onSubmit = handleSubmit(async ({ trackSelf, dob, sex, ...rest }) => {
+  const onSubmit = handleSubmit(async ({ trackSelf, dob, sex, terms: _, ...rest }) => {
     setError(null);
     if (trackSelf && !sex) return setError("Choose your sex for age-right health check-ups, or untick \"track my own health\".");
     try {
-      const named = { ...rest, full_name: tidyName(rest.full_name) };
+      const named = { ...rest, full_name: tidyName(rest.full_name), accept_terms: true as const };
       const body = trackSelf ? { ...named, dob, sex } : named;
       const { access_token } = await call(api.POST("/auth/signup", { body }));
       signIn(access_token);
@@ -153,6 +160,11 @@ export function SignupPage() {
           )}
         </AnimatePresence>
 
+        <label className="flex cursor-pointer items-start gap-3 text-[13.5px] leading-snug text-white/60">
+          <input type="checkbox" className="mt-0.5 h-4.5 w-4.5 shrink-0 accent-violet" {...register("terms", { required: "Please agree to the terms and privacy policy to continue" })} />
+          <span>I agree to the <Link to="/terms" target="_blank" rel="noopener" className="text-white underline underline-offset-4">terms</Link> and <Link to="/privacy" target="_blank" rel="noopener" className="text-white underline underline-offset-4">privacy policy</Link>.</span>
+        </label>
+        {formState.errors.terms && <p role="alert" className="-mt-2 text-[13px] text-rose">{formState.errors.terms.message}</p>}
         <FormError message={error} />
         <Button type="submit" size="lg" className="w-full" loading={formState.isSubmitting}>
           Create account <ArrowRight size={17} />
@@ -164,7 +176,7 @@ export function SignupPage() {
 
 // ---------------------------------------------------------------- Claim (teen sets up their own login)
 
-type ClaimForm = { code: string; email: string; password: string };
+type ClaimForm = { code: string; email: string; password: string; terms: boolean };
 
 export function ClaimPage() {
   const { signIn } = useAuthActions();
@@ -172,10 +184,10 @@ export function ClaimPage() {
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm<ClaimForm>();
 
-  const onSubmit = handleSubmit(async (values) => {
+  const onSubmit = handleSubmit(async ({ terms: _, ...values }) => {
     setError(null);
     try {
-      const { access_token } = await call(api.POST("/auth/claim", { body: { ...values, code: values.code.trim() } }));
+      const { access_token } = await call(api.POST("/auth/claim", { body: { ...values, code: values.code.trim(), accept_terms: true } }));
       signIn(access_token);
       navigate("/app", { replace: true });
     } catch (e) {
@@ -193,7 +205,7 @@ export function ClaimPage() {
         <Field label="One-time code" htmlFor="code" error={formState.errors.code?.message}>
           <div className="relative">
             <KeyRound size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-violet" />
-            <Input id="code" autoComplete="one-time-code" placeholder="e.g. aB3x9Q" className="pl-11 font-mono tracking-widest" invalid={!!formState.errors.code}
+            <Input id="code" autoComplete="one-time-code" placeholder="e.g. 4f09ac7be21d" className="pl-11 font-mono tracking-widest" invalid={!!formState.errors.code}
               {...register("code", { required: "Enter the code from your parent" })} />
           </div>
         </Field>
@@ -205,6 +217,11 @@ export function ClaimPage() {
           <PasswordInput id="password" autoComplete="new-password" invalid={!!formState.errors.password}
             {...register("password", { required: "Choose a password", minLength: { value: 8, message: "At least 8 characters" } })} />
         </Field>
+        <label className="flex cursor-pointer items-start gap-3 text-[13.5px] leading-snug text-white/60">
+          <input type="checkbox" className="mt-0.5 h-4.5 w-4.5 shrink-0 accent-violet" {...register("terms", { required: "Please agree to the terms and privacy policy to continue" })} />
+          <span>I agree to the <Link to="/terms" target="_blank" rel="noopener" className="text-white underline underline-offset-4">terms</Link> and <Link to="/privacy" target="_blank" rel="noopener" className="text-white underline underline-offset-4">privacy policy</Link>.</span>
+        </label>
+        {formState.errors.terms && <p role="alert" className="-mt-2 text-[13px] text-rose">{formState.errors.terms.message}</p>}
         <FormError message={error} />
         <Button type="submit" size="lg" className="w-full" loading={formState.isSubmitting}>
           Create my login <ArrowRight size={17} />

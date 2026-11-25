@@ -7,7 +7,7 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM python:3.13-slim
-ENV PYTHONUNBUFFERED=1 ENVIRONMENT=production WEB_DIR=/srv/web TRUSTED_PROXIES=1
+ENV PYTHONUNBUFFERED=1 TZ=IST-5:30 ENVIRONMENT=production WEB_DIR=/srv/web TRUSTED_PROXIES=1
 WORKDIR /srv/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt

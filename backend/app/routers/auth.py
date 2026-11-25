@@ -3,18 +3,19 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 
 from app import limits
 from app.config import get_settings
 from app.database import SessionLocal
-from app.deps import DB, CurrentUserId
+from app.deps import DB, CurrentActor, CurrentUserId
 from app.limits import client_ip
-from app.models import Guardianship, Profile, User
+from app.models import AccessGrant, Conversation, Guardianship, Notification, Profile, User
 from app.schemas import ChangePasswordIn, ClaimAccountIn, DeleteAccountIn, ForgotPasswordIn, LoginIn, MeOut, MeUpdate, OwnProfileIn, ResetPasswordIn, SignupIn, TokenOut, VerifyEmailIn
 from app.permissions import is_minor
 from app.security import age_on, create_token, decode_token, hash_secret, token_hash, verify_secret, waste_time
-from app.services import mail
+from app.services import mail, sessions, twostep
 from app.services.erase import erase_private_data, erase_profile
 from app.services.schedules import sync_screening_appointments
 
@@ -38,9 +39,23 @@ def _send_verification(user: User, background: BackgroundTasks) -> None:
                         "If you didn't create a Lifelong account, ignore this email.")
 
 
-def user_token(user: User) -> TokenOut:
-    claims = {"sub": user.id, "kind": "user", "v": user.token_version}
-    return TokenOut(access_token=create_token(claims, settings.access_token_minutes))
+TERMS_VERSION = "2026-11"  # change when the terms or privacy policy change
+
+
+def _accepted_terms() -> dict:
+    return {"terms_version": TERMS_VERSION, "terms_accepted_at": datetime.now(timezone.utc)}
+
+
+def _second_step(user: User, code: str | None, *keys: str) -> None:
+    """428 asks the app for the code; only reached once the password (or reset link) was right."""
+    if not user.totp_enabled:
+        return
+    if not code:
+        raise HTTPException(status.HTTP_428_PRECONDITION_REQUIRED, "Enter the code from your authenticator app")
+    if not twostep.check(user, code):
+        for key in keys:
+            limits.record(key)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That code isn't right. Try the newest one.")
 
 
 @router.post("/signup", response_model=TokenOut, status_code=201)
@@ -49,7 +64,7 @@ def signup(body: SignupIn, request: Request, background: BackgroundTasks, db: DB
     limits.hit(f"signup|{client_ip(request)}", settings.signups_per_hour, 3600, "Too many new accounts from this network. Please try again later.")
     if db.scalar(select(User).where(User.email == body.email.lower())):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
-    user = User(email=body.email.lower(), password_hash=hash_secret(body.password), full_name=body.full_name)
+    user = User(email=body.email.lower(), password_hash=hash_secret(body.password), full_name=body.full_name, **_accepted_terms())
     db.add(user)
     db.flush()
     if body.dob and body.sex:
@@ -61,7 +76,7 @@ def signup(body: SignupIn, request: Request, background: BackgroundTasks, db: DB
         sync_screening_appointments(db, profile)
     db.commit()
     _send_verification(user, background)
-    return user_token(user)
+    return sessions.start(db, user, request)
 
 
 @router.post("/login", response_model=TokenOut)
@@ -78,12 +93,26 @@ def login(body: LoginIn, request: Request, db: DB):
         limits.record(key)
         limits.record(account)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
+    _second_step(user, body.code, key, account)
     limits.clear(key)
     limits.clear(account)
-    return user_token(user)
+    return sessions.start(db, user, request)
 
 
 # ---------------------------------------------------------------- confirm email
+
+
+def _finish_email_change(claims: dict, db):
+    user = db.get(User, claims.get("sub"))
+    if user is None or user.email != claims.get("from") or user.token_version != claims.get("v"):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This link has expired. Change your email again in Settings.")
+    user.email, user.email_verified, user.reset_token_hash, user.reset_expires = claims["to"], True, None, None
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Another account uses that email now")
+    return {"ok": True}
 
 
 @router.post("/verify-email")
@@ -92,6 +121,8 @@ def verify_email(body: VerifyEmailIn, db: DB):
         claims = decode_token(body.token)
     except jwt.PyJWTError:
         claims = {}
+    if claims.get("kind") == "email":
+        return _finish_email_change(claims, db)
     user = db.get(User, claims.get("sub")) if claims.get("kind") == "verify" else None
     if user is None or user.email != claims.get("email"):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "This link has expired. Log in and ask for a new one in Settings.")
@@ -143,17 +174,18 @@ def forgot_password(body: ForgotPasswordIn, request: Request, background: Backgr
 
 
 @router.post("/reset-password", response_model=TokenOut)
-def reset_password(body: ResetPasswordIn, db: DB):
+def reset_password(body: ResetPasswordIn, request: Request, db: DB):
     user = db.scalar(select(User).where(User.reset_token_hash == token_hash(body.token)))
     expires = user.reset_expires if user else None
     if user is None or expires is None or expires < datetime.now(timezone.utc):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "This reset link has expired or was already used. Please ask for a new one.")
+    limits.check(f"reset-code|{user.id}", 8, WINDOW_SECONDS, limits.WRONG)
+    _second_step(user, body.code, f"reset-code|{user.id}")
     user.password_hash = hash_secret(body.new_password)
     user.reset_token_hash = user.reset_expires = None
     user.email_verified = True  # they just opened a link sent to it
-    user.token_version += 1  # signs out every other device, including whoever might have known the old password
-    db.commit()
-    return user_token(user)
+    sessions.end_all(db, user)  # including whoever might have known the old password
+    return sessions.start(db, user, request)
 
 
 @router.post("/claim", response_model=TokenOut, status_code=201)
@@ -171,14 +203,14 @@ def claim_account(body: ClaimAccountIn, request: Request, background: Background
     if db.scalar(select(User).where(User.email == body.email.lower())):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
 
-    user = User(email=body.email.lower(), password_hash=hash_secret(body.password), full_name=code_owner.display_name)
+    user = User(email=body.email.lower(), password_hash=hash_secret(body.password), full_name=code_owner.display_name, **_accepted_terms())
     db.add(user)
     db.flush()
     code_owner.owner_user_id = user.id
     code_owner.claim_code_hash = code_owner.claim_code_expires = None
     db.commit()
     _send_verification(user, background)
-    return user_token(user)
+    return sessions.start(db, user, request)
 
 
 @router.get("/me", response_model=MeOut)
@@ -186,7 +218,7 @@ def me(db: DB, user_id: CurrentUserId):
     user = db.get(User, user_id)
     own = db.scalar(select(Profile.id).where(Profile.owner_user_id == user_id))
     return MeOut(id=user.id, email=user.email, full_name=user.full_name, own_profile_id=own,
-                 needs_email_check=settings.verify_emails and not user.email_verified)
+                 needs_email_check=settings.verify_emails and not user.email_verified, two_step=user.totp_enabled)
 
 
 @router.patch("/me", response_model=MeOut)
@@ -214,21 +246,21 @@ def start_own_profile(body: OwnProfileIn, db: DB, user_id: CurrentUserId):
 
 
 @router.post("/change-password", response_model=TokenOut)
-def change_password(body: ChangePasswordIn, db: DB, user_id: CurrentUserId):
+def change_password(body: ChangePasswordIn, request: Request, db: DB, actor: CurrentActor, user_id: CurrentUserId):
     """Also logs out every other device."""
     user = db.get(User, user_id)
     if not limits.check_password(user_id, lambda: verify_secret(body.current_password, user.password_hash)):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is wrong")
     user.password_hash = hash_secret(body.new_password)
     user.reset_token_hash = user.reset_expires = None  # an old reset link must not undo this
-    user.token_version += 1
+    sessions.end_all(db, user, keep=actor.session_id)
     db.commit()
-    return user_token(user)
+    return sessions.token(user, actor.session_id) if actor.session_id else sessions.start(db, user, request)
 
 
 @router.post("/logout-all", status_code=204)
 def logout_everywhere(db: DB, user_id: CurrentUserId):
-    db.get(User, user_id).token_version += 1
+    sessions.end_all(db, db.get(User, user_id))
     db.commit()
 
 
@@ -257,5 +289,8 @@ def delete_account(body: DeleteAccountIn, db: DB, user_id: CurrentUserId):
         erase_private_data(db, own)
     elif own:
         erase_profile(db, own)
+    db.execute(delete(AccessGrant).where(AccessGrant.grantee_user_id == user_id))
+    db.execute(delete(Conversation).where(Conversation.user_id == user_id))
+    db.execute(delete(Notification).where(Notification.recipient == f"user:{user_id}"))
     db.delete(user)
     db.commit()

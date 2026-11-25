@@ -1,3 +1,4 @@
+import { useAnswerInvite, useInvites } from "../../api/queries7";
 import { motion } from "motion/react";
 import { ArrowUpRight, BellRing, BookOpen, CalendarCheck2, CalendarDays, Check, PartyPopper, Pill, Plus, Stethoscope, Syringe, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -145,6 +146,31 @@ function Panel({ title, meta, index, children }: { title: ReactNode; meta?: Reac
   );
 }
 
+/** Someone asked you to be a guardian: nothing is shared until you accept. */
+function Invites() {
+  const invites = useInvites();
+  const answer = useAnswerInvite();
+  const reply = (id: string, accept: boolean, child: string) =>
+    answer.mutate({ id, accept }, {
+      onSuccess: () => toast.success(accept ? `You're now ${child}'s guardian` : "Invitation declined"),
+      onError: (e) => toast.error(e.message),
+    });
+  return invites.data?.map((i) => (
+    <AccentCard key={i.id} className="mb-5 p-6 sm:p-7">
+      <div className="flex flex-wrap items-center gap-5">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{i.invited_by} invited you to be {i.child}'s guardian ({i.relation})</h2>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-white/55">You'll be able to see and change {i.child}'s health records. Accept only if you know them, and you're the child's parent, guardian or carer. By accepting you agree to this data being kept in Lifelong.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="ghost" disabled={answer.isPending} onClick={() => reply(i.id, false, i.child)}>Decline</Button>
+          <Button loading={answer.isPending} onClick={() => reply(i.id, true, i.child)}>Accept</Button>
+        </div>
+      </div>
+    </AccentCard>
+  ));
+}
+
 export default function HomePage() {
   const me = useMe();
   const dash = useDashboard();
@@ -170,6 +196,7 @@ export default function HomePage() {
     <div>
       <Greeting name={me.data ? firstName(me.data.full_name) : ""} summary={dash.isLoading ? " " : summary} />
 
+      <Invites />
       {dash.isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-56 rounded-[24px]" />)}</div>
       ) : dash.isError ? (

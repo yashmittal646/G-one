@@ -1,14 +1,16 @@
-import { Bot, HeartPulse, KeyRound, LogOut, Trash2, UserRound } from "lucide-react";
+import { Bot, HeartPulse, KeyRound, Trash2, UserRound } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/queries";
-import { useChangePassword, useDeleteAccount, useLogoutEverywhere, useResendVerification, useServerInfo, useStartOwnProfile, useUpdateMe } from "../../api/queries6";
+import { useChangePassword, useDeleteAccount, useResendVerification, useServerInfo, useStartOwnProfile, useUpdateMe } from "../../api/queries6";
 import { AccentCard, SectionTitle } from "../../components/app/fancy";
 import { Button, Field, Input, Modal, PageHeader, PasswordInput, Segmented, Skeleton } from "../../components/app/ui";
 import { useAuthActions } from "../../lib/auth";
 import { isoToday } from "../../lib/format";
+import { LegalLinks } from "../legal/LegalLinks";
+import { ChangeEmail, DevicesSection, RemindersSection, TwoStepSection } from "./AccountSafety";
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
 
@@ -22,10 +24,13 @@ export default function SettingsPage() {
         <AccountSection name={me.data.full_name} email={me.data.email} unconfirmed={me.data.needs_email_check} />
         {!me.data.own_profile_id ? <TrackSelfSection /> : <AiSection />}
         <PasswordSection />
-        <SessionsSection />
+        <RemindersSection index={3} unconfirmed={me.data.needs_email_check} />
+        <TwoStepSection index={4} on={me.data.two_step} />
+        <DevicesSection index={5} />
         {!me.data.own_profile_id && <AiSection />}
         <DeleteSection />
       </div>
+      <LegalLinks className="mt-10" />
     </div>
   );
 }
@@ -49,6 +54,7 @@ function AccountSection({ name, email, unconfirmed }: { name: string; email: str
         <Field label="Email" htmlFor="a-email" hint="Used to sign in. Other guardians add you with it.">
           <Input id="a-email" value={email} disabled />
         </Field>
+        <ChangeEmail />
         {unconfirmed && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border hairline bg-white/[0.03] p-4 text-[13.5px] text-white/60">
             <span>Your email isn't confirmed yet. Until it is, others can't add you as a guardian or share with you.</span>
@@ -109,24 +115,6 @@ function PasswordSection() {
   );
 }
 
-function SessionsSection() {
-  const out = useLogoutEverywhere();
-  const { signOut } = useAuthActions();
-  const navigate = useNavigate();
-  return (
-    <AccentCard index={3} className="p-6 sm:p-7">
-      <SectionTitle icon={<LogOut size={16} />} title="Devices" />
-      <p className="-mt-1 mb-4 text-[13.5px] leading-relaxed text-white/50">
-        Lost a phone, or signed in on someone else's computer? Sign out everywhere, including any kid mode left open. You'll need to sign in again here too.
-      </p>
-      <Button variant="secondary" loading={out.isPending} icon={<LogOut size={15} />}
-        onClick={() => out.mutate(undefined, { onSuccess: () => { signOut(); navigate("/login", { replace: true }); toast.success("Signed out on every device") } })}>
-        Sign out everywhere
-      </Button>
-    </AccentCard>
-  );
-}
-
 function AiSection() {
   const info = useServerInfo();
   const local = info.data?.ai_provider === "ollama";
@@ -136,7 +124,7 @@ function AiSection() {
       {info.isLoading ? <Skeleton className="h-16" /> : (
         <p className="text-[14px] leading-relaxed text-white/60">
           {local
-            ? "Runs on your own computer (Ollama). Questions, reports and children's chats never leave this machine, and it's free."
+            ? "Runs on your own computer (Ollama). Questions, reports and chats aren't sent to an AI company, and it's free. Saved chats and records are kept in your database."
             : "Uses Claude by Anthropic. Questions are sent to Anthropic to answer them; children's chats are still private from guardians."}
           <span className="mt-2 block text-[12.5px] text-white/40">The assistant can make mistakes and isn't a doctor. In an emergency call 112.</span>
         </p>

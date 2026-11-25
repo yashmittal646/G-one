@@ -1,3 +1,4 @@
+import { LegalLinks } from "../pages/legal/LegalLinks";
 import { motion, useScroll, useTransform } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { useRef } from "react";
@@ -69,6 +70,7 @@ export function Footer() {
         </div>
       </div>
       <div className="mx-auto mt-12 max-w-6xl text-[12px] text-white/30">© {new Date().getFullYear()} Lifelong · Made with care in India</div>
+      <LegalLinks className="mx-auto mt-4 max-w-6xl" />
     </footer>
   );
 }

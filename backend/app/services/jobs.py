@@ -12,6 +12,7 @@ from app.database import SessionLocal
 from app.models import Appointment, CycleEntry, Medication, ModuleProgress, MoodEntry, Notification, Profile, Vaccination
 from app.permissions import Role
 from app.security import add_years, age_on
+from app.services import alerts, reminders, sessions
 from app.services.modules import unlocked_modules
 from app.services.schedules import sync_screening_appointments
 from app.services.wellbeing import cycle_insights, mood_summary
@@ -119,6 +120,9 @@ def run_daily(today: date | None = None) -> None:
         for profile in db.scalars(select(Profile)).all():
             try:
                 process_profile(db, profile, today)
-            except Exception:
+            except Exception as e:
                 db.rollback()
                 log.exception("Daily job failed for profile %s", profile.id)
+                alerts.crash("daily job", e)
+        sessions.prune(db)
+        reminders.send_digests(db)

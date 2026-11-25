@@ -1,12 +1,13 @@
 import secrets
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from sqlalchemy import func, select
 
+from app import limits
 from app.config import get_settings
 from app.deps import DB, CurrentActor, CurrentUserId
-from app.models import AccessGrant, AuditLog, Guardianship, Profile, User
+from app.models import AccessGrant, AuditLog, GuardianInvite, Guardianship, Profile, User
 from app.permissions import Actor, Role, is_guardian, is_minor, not_shared, require, resolve_role
 from app.schemas import (
     AccessEntry,
@@ -21,6 +22,7 @@ from app.schemas import (
     TokenOut,
 )
 from app.security import age_on, create_token, token_hash
+from app.services import mail
 from app.services.erase import erase_profile
 from app.services.schedules import seed_vaccinations, sync_screening_appointments
 
@@ -86,10 +88,10 @@ def create_child(body: ProfileIn, db: DB, user_id: CurrentUserId):
     count = db.scalar(select(func.count(Guardianship.id)).where(Guardianship.guardian_user_id == user_id))
     if count >= settings.max_children_per_guardian:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "You've reached the most children one account can add")
-    profile = Profile(**body.model_dump(exclude={"vaccines_up_to_date"}))
+    profile = Profile(**body.model_dump(exclude={"vaccines_up_to_date", "guardian_consent"}))
     db.add(profile)
     db.flush()
-    db.add(Guardianship(guardian_user_id=user_id, profile_id=profile.id))
+    db.add(Guardianship(guardian_user_id=user_id, profile_id=profile.id, consented_at=datetime.now(timezone.utc)))
     db.commit()
     # Give a month's grace: something due last week may genuinely still be pending.
     seed_vaccinations(db, profile, date.today() - timedelta(days=30) if body.vaccines_up_to_date else None)
@@ -133,12 +135,16 @@ def list_guardians(profile_id: str, db: DB, actor: CurrentActor):
     return [
         GuardianOut(user_id=g.guardian.id, full_name=g.guardian.full_name, email=g.guardian.email, relation=g.relation)
         for g in profile.guardianships
-    ]
+    ] + ([
+        # No name until they accept: an email address shouldn't reveal who it belongs to.
+        GuardianOut(user_id=i.user_id, full_name=i.user.email, email=i.user.email, relation=i.relation, pending=True)
+        for i in db.scalars(select(GuardianInvite).where(GuardianInvite.profile_id == profile.id))
+    ] if role is Role.guardian else [])
 
 
 @router.post("/{profile_id}/guardians", response_model=GuardianOut, status_code=201)
-def add_guardian(profile_id: str, body: GuardianInviteIn, db: DB, actor: CurrentActor):
-    """Any guardian can add another (equal rights). The other person must already have an account."""
+def add_guardian(profile_id: str, body: GuardianInviteIn, background: BackgroundTasks, db: DB, actor: CurrentActor):
+    """Any guardian can invite another (equal rights). They need an account, and must accept."""
     profile = _require_guardian(db, actor, profile_id)
     other = db.scalar(select(User).where(User.email == body.email.lower()))
     if other is None:
@@ -146,14 +152,26 @@ def add_guardian(profile_id: str, body: GuardianInviteIn, db: DB, actor: Current
     _confirmed(other)
     if is_guardian(db, other.id, profile):
         raise HTTPException(status.HTTP_409_CONFLICT, "Already a guardian")
-    db.add(Guardianship(guardian_user_id=other.id, profile_id=profile.id, relation=body.relation))
+    if db.scalar(select(GuardianInvite.id).where(GuardianInvite.user_id == other.id, GuardianInvite.profile_id == profile.id)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Already invited. They can accept it on their home page.")
+    limits.hit(f"invite|{actor.user_id}", 10, 24 * 3600, "That's a lot of invitations for one day. Please try again tomorrow.")
+    db.add(GuardianInvite(user_id=other.id, profile_id=profile.id, invited_by=actor.user_id, relation=body.relation))
     db.commit()
-    return GuardianOut(user_id=other.id, full_name=other.full_name, email=other.email, relation=body.relation)
+    if settings.verify_emails:
+        background.add_task(mail.send, other.email, "You have a guardian invitation in Lifelong",
+                            f"{mail.greeting(other.full_name)}\n\nSomeone invited you to be a child's guardian in Lifelong. Log in to see who, and accept or "
+                            f"decline:\n\n{settings.public_url.rstrip('/')}/app")
+    return GuardianOut(user_id=other.id, full_name=other.email, email=other.email, relation=body.relation, pending=True)
 
 
 @router.delete("/{profile_id}/guardians/{guardian_user_id}", status_code=204)
 def remove_guardian(profile_id: str, guardian_user_id: str, db: DB, actor: CurrentActor):
     profile = _require_guardian(db, actor, profile_id)
+    invite = db.scalar(select(GuardianInvite).where(GuardianInvite.user_id == guardian_user_id, GuardianInvite.profile_id == profile.id))
+    if invite:
+        db.delete(invite)
+        db.commit()
+        return
     if len(profile.guardianships) <= 1:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "A child needs at least one guardian")
     link = next((g for g in profile.guardianships if g.guardian_user_id == guardian_user_id), None)
@@ -173,7 +191,7 @@ def start_child_session(profile_id: str, db: DB, actor: CurrentActor):
     if age_on(profile.dob) >= settings.self_login_age or profile.owner_user_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Children 14+ use their own login")
     version = db.get(User, actor.user_id).token_version
-    token = create_token({"sub": profile.id, "kind": "child", "by": actor.user_id, "v": version}, settings.child_session_minutes)
+    token = create_token({"sub": profile.id, "kind": "child", "by": actor.user_id, "v": version, "sid": actor.session_id}, settings.child_session_minutes)
     return TokenOut(access_token=token)
 
 

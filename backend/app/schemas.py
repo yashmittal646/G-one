@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 
@@ -26,6 +26,7 @@ class SignupIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)
     full_name: str = Field(min_length=1, max_length=120)
+    accept_terms: Literal[True]  # agreed to the terms and privacy policy
     # Optional: create the user's own (adult) health profile at signup.
     dob: Dob | None = None
     sex: Sex | None = None
@@ -34,12 +35,14 @@ class SignupIn(BaseModel):
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(max_length=200)
+    code: str | None = Field(default=None, max_length=20)  # two-step login
 
 
 class ClaimAccountIn(BaseModel):
     code: str = Field(min_length=4, max_length=40)
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)
+    accept_terms: Literal[True]
 
 
 class TokenOut(BaseModel):
@@ -53,6 +56,7 @@ class MeOut(BaseModel):
     full_name: str
     own_profile_id: str | None
     needs_email_check: bool = False  # ask them to confirm their email
+    two_step: bool = False
 
 
 class OwnProfileIn(BaseModel):
@@ -72,6 +76,7 @@ class VerifyEmailIn(BaseModel):
 class ResetPasswordIn(BaseModel):
     token: str = Field(min_length=20, max_length=200)
     new_password: str = Field(min_length=8, max_length=200)
+    code: str | None = Field(default=None, max_length=20)  # two-step login
 
 
 class MeUpdate(BaseModel):
@@ -99,6 +104,7 @@ class ProfileIn(BaseModel):
     home_language: str = Field(default="en", pattern="^(en|hi|kn|ta|te|mr)$")  # helps them learn English
     # For a child added after birth: treat doses due before today as already done (date unknown).
     vaccines_up_to_date: bool = True
+    guardian_consent: Literal[True]  # they are the parent or guardian, and agree to this data being kept
 
 
 class EmergencyContact(BaseModel):
@@ -153,6 +159,77 @@ class GuardianOut(BaseModel):
     full_name: str
     email: str
     relation: str
+    pending: bool = False  # invited, hasn't accepted yet
+
+
+class InviteOut(BaseModel):
+    id: str
+    child: str
+    relation: str
+    invited_by: str
+
+
+class ReminderPrefsIn(BaseModel):
+    email: bool
+
+
+class ReminderPrefsOut(BaseModel):
+    email: bool
+    push: bool
+    email_available: bool
+    push_key: str | None
+    push_devices: int
+
+
+class PushSubscriptionIn(BaseModel):
+    endpoint: str = Field(max_length=700)
+    p256dh: str = Field(max_length=120, pattern="^[A-Za-z0-9_=-]+$")
+    auth: str = Field(max_length=60, pattern="^[A-Za-z0-9_=-]+$")
+
+
+class PushUnsubscribeIn(BaseModel):
+    endpoint: str = Field(max_length=700)
+
+
+class SessionOut(BaseModel):
+    id: str
+    device: str
+    since: datetime
+    last_seen: datetime
+    current: bool
+
+
+class TwoStepStartIn(BaseModel):
+    password: str = Field(max_length=200)
+
+
+class TwoStepStartOut(BaseModel):
+    secret: str
+    uri: str
+
+
+class TwoStepCodeIn(BaseModel):
+    code: str = Field(max_length=20)
+
+
+class TwoStepOffIn(BaseModel):
+    password: str = Field(max_length=200)
+    code: str = Field(default="", max_length=20)
+
+
+class RecoveryCodesOut(BaseModel):
+    codes: list[str]
+
+
+class ChangeEmailIn(BaseModel):
+    password: str = Field(max_length=200)
+    new_email: EmailStr
+
+
+class SupportIn(BaseModel):
+    email: EmailStr
+    topic: Literal["problem", "question", "privacy", "idea"]
+    message: str = Field(min_length=5, max_length=4000)
 
 
 class ShareIn(BaseModel):

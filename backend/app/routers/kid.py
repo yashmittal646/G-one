@@ -9,7 +9,7 @@ from app import limits
 from app.deps import DB, CurrentActor
 from app.models import User, WordLearned
 from app.permissions import Role, require
-from app.routers.auth import user_token
+from app.services import sessions
 from app.routers.profiles import to_out
 from app.schemas import EnglishOut, ExitKidModeIn, LearnedWord, LearnWordIn, PreferencesIn, ProfileOut, TokenOut, WordCard
 from app.security import age_on, verify_secret
@@ -114,4 +114,4 @@ def exit_kid_mode(body: ExitKidModeIn, db: DB, actor: CurrentActor):
     if user is None or not limits.check_password(f"kid-exit|{actor.profile_id}", lambda: verify_secret(body.password, user.password_hash)):
         # 403, not 401: the app treats 401 as "session expired" and would sign the child out.
         raise HTTPException(status.HTTP_403_FORBIDDEN, "That's not the right password")
-    return user_token(user)
+    return sessions.token(user, actor.session_id)

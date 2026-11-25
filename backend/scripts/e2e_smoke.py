@@ -35,10 +35,10 @@ def sse(resp) -> tuple[str, dict]:
 
 
 with TestClient(app) as c:
-    tok = c.post("/auth/signup", json={"email": "mum@example.com", "password": "password123", "full_name": "Priya"}).json()
+    tok = c.post("/auth/signup", json={"email": "mum@example.com", "password": "password123", "full_name": "Priya", "accept_terms": True}).json()
     mum = {"Authorization": f"Bearer {tok['access_token']}"}
     dob = date.today().replace(year=date.today().year - 11) - timedelta(days=30)
-    kid = c.post("/profiles", headers=mum, json={"display_name": "Anaya", "dob": dob.isoformat(), "sex": "female"}).json()["id"]
+    kid = c.post("/profiles", headers=mum, json={"display_name": "Anaya", "dob": dob.isoformat(), "sex": "female", "guardian_consent": True}).json()["id"]
     c.post(f"/profiles/{kid}/records", headers=mum, json={"kind": "allergy", "title": "Penicillin allergy"})
 
     # 1. Lab report -> AI extraction -> confirm -> graph

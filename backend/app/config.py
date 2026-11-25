@@ -33,6 +33,15 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     mail_from: str = "Lifelong <no-reply@localhost>"
+    # Phone notifications: python -m scripts.vapid_keys. Empty = not offered.
+    vapid_private_key: str = ""
+    vapid_public_key: str = ""
+    # Lets a free outside scheduler call POST /api/internal/run-daily (header X-Cron-Secret).
+    cron_secret: str = ""
+    alert_email: str = ""  # told when something crashes
+    contact_email: str = ""  # gets help requests; shown on the help and privacy pages
+    operator_name: str = ""  # who runs this site, shown on the legal pages
+    backup_key: str = ""  # python -m scripts.backup new-key
 
     jwt_secret: str = DEFAULT_SECRET
     jwt_algorithm: str = "HS256"
@@ -81,6 +90,8 @@ def check_production(settings: Settings) -> None:
         raise RuntimeError("Set JWT_SECRET to a long random value (32+ characters) before running in production.")
     if settings.database_url.startswith("sqlite"):
         raise RuntimeError("Use a hosted database (DATABASE_URL) in production: a local SQLite file is lost on redeploy.")
+    if settings.cron_secret and len(settings.cron_secret) < 24:
+        raise RuntimeError("Make CRON_SECRET long and random (24+ characters).")
     if not settings.public_url.startswith("https://"):
         raise RuntimeError("Set PUBLIC_URL to the site's https:// address in production.")
 

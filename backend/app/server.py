@@ -66,7 +66,7 @@ def site(path: str):
     if not (DIST / "index.html").is_file():
         raise HTTPException(503, "The web app isn't built yet: run `npm run build` in frontend/")
     page = _index()
-    if path.startswith(("emergency/", "reset-password", "verify-email")):
+    if path.startswith(("emergency/", "reset-password", "verify-email", "unsubscribe")):
         page.headers["X-Robots-Tag"] = "noindex, nofollow"  # private links stay out of search engines
     return page
 

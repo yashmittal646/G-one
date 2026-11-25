@@ -138,9 +138,9 @@ export function Privacy() {
                     <ShieldCheck size={20} />
                   </span>
                   <div>
-                    <h3 className="text-[19px] font-semibold">Your data never leaves your machine.</h3>
+                    <h3 className="text-[19px] font-semibold">Your questions stay off AI companies' servers.</h3>
                     <p className="mt-2 text-[15px] leading-relaxed text-white/55">
-                      The AI runs locally on your own computer. No cloud, no ads, no selling data. Not now, not ever.
+                      The AI runs locally, not at an AI company. No ads, no tracking, no selling data. Not now, not ever.
                     </p>
                   </div>
                 </div>

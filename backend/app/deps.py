@@ -1,13 +1,14 @@
+from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Guardianship, Profile, User
+from app.models import Guardianship, Profile, User, UserSession
 from app.permissions import Actor
 from app.security import decode_token
 
@@ -28,10 +29,18 @@ def current_actor(
         raise unauthorized
 
     if claims.get("kind") == "user":
-        user = db.get(User, claims["sub"])
-        if user is None or claims.get("v", 0) != user.token_version:
+        sid = claims.get("sid")
+        # One query: the database is a network trip away.
+        row = db.execute(
+            select(User, UserSession).outerjoin(UserSession, (UserSession.id == sid) & (UserSession.user_id == User.id)).where(User.id == claims["sub"])
+        ).first()
+        if row is None or claims.get("v", 0) != row[0].token_version or (sid and row[1] is None):
             raise unauthorized
-        return Actor(kind="user", user_id=claims["sub"])
+        now = datetime.now(timezone.utc)
+        if row[1] and now - row[1].last_seen > timedelta(hours=1):
+            db.execute(update(UserSession).where(UserSession.id == sid).values(last_seen=now).execution_options(synchronize_session=False))
+            db.commit()
+        return Actor(kind="user", user_id=claims["sub"], session_id=sid)
 
     if claims.get("kind") == "child":
         profile = db.get(Profile, claims["sub"])
@@ -44,9 +53,10 @@ def current_actor(
             .join(Guardianship, Guardianship.guardian_user_id == User.id)
             .where(User.id == claims.get("by"), Guardianship.profile_id == profile.id)
         )
-        if version is None or version != claims.get("v"):
+        sid = claims.get("sid")
+        if version is None or version != claims.get("v") or (sid and db.get(UserSession, sid) is None):
             raise unauthorized
-        return Actor(kind="child", profile_id=profile.id, started_by=claims.get("by"))
+        return Actor(kind="child", profile_id=profile.id, started_by=claims.get("by"), session_id=sid)
 
     raise unauthorized
 

@@ -48,7 +48,7 @@ export const useDeleteAccount = () =>
 export const useServerInfo = () =>
   useQuery({
     queryKey: ["health"],
-    queryFn: async () => (await fetch("/api/health")).json() as Promise<{ status: string; ai_provider: string }>,
+    queryFn: async () => (await fetch("/api/health")).json() as Promise<{ status: string; ai_provider: string; contact_email: string; operator_name: string }>,
     staleTime: Infinity,
   });
 

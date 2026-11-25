@@ -38,6 +38,7 @@ class Actor:
     user_id: str | None = None  # set for kind == "user"
     profile_id: str | None = None  # set for kind == "child"
     started_by: str | None = None  # guardian who opened the child session
+    session_id: str | None = None  # the signed-in device (for a child session: the guardian's)
 
     @property
     def key(self) -> str:

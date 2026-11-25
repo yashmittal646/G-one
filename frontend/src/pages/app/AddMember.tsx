@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { ApiError } from "../../api/client";
 import { useAddChild } from "../../api/queries";
@@ -20,7 +20,7 @@ export const LANGUAGES = [
   ["mr", "Marathi · मराठी"],
 ] as const;
 
-type Form = { display_name: string; dob: string; sex?: "female" | "male" | "other"; blood_group: string; avatar: string; home_language: string; vaccines_up_to_date: boolean };
+type Form = { display_name: string; dob: string; sex?: "female" | "male" | "other"; blood_group: string; avatar: string; home_language: string; vaccines_up_to_date: boolean; consent: boolean };
 
 /** Older than ~2 months: some vaccines are already in the past, so ask whether they were given. */
 const hasPastVaccines = (dob: string) => !!dob && Date.now() - new Date(dob).getTime() > 60 * 864e5;
@@ -39,12 +39,12 @@ export function AddMemberModal({ open, onClose }: { open: boolean; onClose: () =
   const minDob = new Date();
   minDob.setFullYear(minDob.getFullYear() - 18);
 
-  const onSubmit = handleSubmit(async ({ blood_group, sex, vaccines_up_to_date, ...rest }) => {
+  const onSubmit = handleSubmit(async ({ blood_group, sex, vaccines_up_to_date, consent: _, ...rest }) => {
     setError(null);
     if (!sex) return setError("Choose their sex so we can schedule the right check-ups.");
     try {
       const upToDate = hasPastVaccines(rest.dob) ? vaccines_up_to_date : true;
-      const p = await add.mutateAsync({ ...rest, display_name: tidyName(rest.display_name), sex, blood_group: blood_group || null, vaccines_up_to_date: upToDate });
+      const p = await add.mutateAsync({ ...rest, display_name: tidyName(rest.display_name), sex, blood_group: blood_group || null, vaccines_up_to_date: upToDate, guardian_consent: true });
       toast.success(`${firstName(p.display_name)} added`, {
         description: upToDate ? "Upcoming vaccines and check-ups are scheduled." : "Past vaccines are marked as due so you can catch up.",
       });
@@ -115,6 +115,11 @@ export function AddMemberModal({ open, onClose }: { open: boolean; onClose: () =
             </span>
           </label>
         )}
+        <label className="flex cursor-pointer items-start gap-3 text-[13.5px] leading-snug text-white/60">
+          <input type="checkbox" className="mt-0.5 h-4.5 w-4.5 shrink-0 accent-violet" {...register("consent", { required: "Please confirm this to add a child" })} />
+          <span>I'm this child's parent or legal guardian, and I agree to their health data being kept as the <Link to="/privacy" target="_blank" rel="noopener" className="text-white underline underline-offset-4">privacy policy</Link> describes.</span>
+        </label>
+        {formState.errors.consent && <p role="alert" className="-mt-2 text-[13px] text-rose">{formState.errors.consent.message}</p>}
         {error && <p role="alert" className="rounded-2xl bg-rose/10 px-4 py-3 text-[13.5px] text-rose">{error}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>

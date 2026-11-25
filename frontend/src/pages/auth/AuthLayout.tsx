@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { LogoMark } from "../../components/Logo";
+import { LegalLinks } from "../legal/LegalLinks";
 import { ShaderBackground } from "../../components/ShaderBackground";
 
 const QUOTES = [
@@ -42,6 +43,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
             <div className="mt-8 text-center text-[14px] text-white/50">{footer}</div>
           </motion.div>
         </div>
+        <LegalLinks className="justify-center" />
       </main>
     </div>
   );

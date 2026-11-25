@@ -3,7 +3,7 @@
 import json
 
 from app.models import Profile
-from tests.conftest import add_child, child_session, h, signup, years_ago
+from tests.conftest import add_guardian, add_child, child_session, h, signup, years_ago
 
 
 def child_token(client, parent, child_id) -> dict:
@@ -32,8 +32,7 @@ def test_guardians_have_equal_rights_and_strangers_see_nothing(client):
     kid = add_child(client, mum, 8)
 
     assert client.get(f"/profiles/{kid}", headers=h(dad)).status_code == 404
-    r = client.post(f"/profiles/{kid}/guardians", headers=h(mum), json={"email": dad["email"], "relation": "father"})
-    assert r.status_code == 201
+    add_guardian(client, mum, dad, kid, relation="father")
 
     r = client.post(f"/profiles/{kid}/records", headers=h(dad), json={"kind": "illness", "title": "Fever"})
     assert r.status_code == 201

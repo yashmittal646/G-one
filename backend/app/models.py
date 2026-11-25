@@ -68,6 +68,46 @@ class User(TimestampMixin, Base):
     reset_token_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     reset_expires: Mapped[datetime | None] = mapped_column(UTCDateTime)
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    terms_version: Mapped[str | None] = mapped_column(String(20))
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # Reminders outside the app: off until the person turns them on.
+    remind_email: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    remind_push: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    last_digest_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    # Two-step login. The secret is encrypted; recovery codes are hashed.
+    totp_secret: Mapped[str | None] = mapped_column(String(255))
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    totp_last_step: Mapped[int | None] = mapped_column()
+    recovery_hashes: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
+
+
+class UserSession(TimestampMixin, Base):
+    """A signed-in device. Deleting the row signs it out."""
+
+    __tablename__ = "user_sessions"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    device: Mapped[str] = mapped_column(String(80))
+    last_seen: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+class PushSubscription(TimestampMixin, Base):
+    """A browser that agreed to show notifications."""
+
+    __tablename__ = "push_subscriptions"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(700), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(120))
+    auth: Mapped[str] = mapped_column(String(60))
+
+
+class SupportMessage(TimestampMixin, Base):
+    __tablename__ = "support_messages"
+
+    email: Mapped[str] = mapped_column(String(255))
+    topic: Mapped[str] = mapped_column(String(30))
+    message: Mapped[str] = mapped_column(Text)
 
 
 class Profile(TimestampMixin, Base):
@@ -112,9 +152,27 @@ class Guardianship(TimestampMixin, Base):
     guardian_user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     profile_id: Mapped[str] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
     relation: Mapped[str] = mapped_column(String(40), default="parent")
+    # When they agreed, as parent or guardian, to this child's data being kept here. NULL = before this was asked.
+    consented_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
     profile: Mapped[Profile] = relationship(back_populates="guardianships")
     guardian: Mapped[User] = relationship()
+
+
+class GuardianInvite(TimestampMixin, Base):
+    """Someone asked to become a guardian. Nothing is shared until they accept."""
+
+    __tablename__ = "guardian_invites"
+    __table_args__ = (UniqueConstraint("user_id", "profile_id"),)
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    profile_id: Mapped[str] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    invited_by: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    relation: Mapped[str] = mapped_column(String(40), default="parent")
+
+    profile: Mapped[Profile] = relationship()
+    inviter: Mapped[User] = relationship(foreign_keys=[invited_by])
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
 
 
 class AccessGrant(TimestampMixin, Base):

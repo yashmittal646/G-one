@@ -4,3 +4,5 @@ Disallow: /kid
 Disallow: /api
 Disallow: /emergency
 Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /unsubscribe

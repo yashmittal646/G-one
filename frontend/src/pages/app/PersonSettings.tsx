@@ -204,7 +204,7 @@ function GuardiansSection({ p, index }: { p: Profile; index: number }) {
 
   const submit = () =>
     add.mutate({ email: email.trim(), relation }, {
-      onSuccess: (g) => { toast.success(`${g.full_name} is now a guardian`); setOpen(false); setEmail(""); },
+      onSuccess: (g) => { toast.success(`Invited ${g.email}`, { description: "They can accept on their Lifelong home page." }); setOpen(false); setEmail(""); },
     });
 
   return (
@@ -218,12 +218,12 @@ function GuardiansSection({ p, index }: { p: Profile; index: number }) {
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border hairline text-[13px] font-medium text-white/70">{g.full_name.charAt(0).toUpperCase()}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14.5px] font-medium">{g.full_name}{g.user_id === me.data?.id && <span className="text-white/40"> (you)</span>}</span>
-                <span className="block truncate text-[12.5px] text-white/40">{g.email} · {g.relation}</span>
+                <span className="block truncate text-[12.5px] text-white/40">{g.pending ? `Invited · ${g.relation} · hasn't accepted yet` : `${g.email} · ${g.relation}`}</span>
               </span>
-              {isGuardian && list.length > 1 && (
+              {isGuardian && (g.pending || list.filter((x) => !x.pending).length > 1) && (
                 <button aria-label={`Remove ${g.full_name}`} disabled={remove.isPending}
                   onClick={async () => {
-                    if (!(await ask(g.user_id === me.data?.id ? `Leave ${firstName(p.display_name)}'s profile? You'll lose access.` : `Remove ${g.full_name} as a guardian?`))) return;
+                    if (!(await ask(g.pending ? `Withdraw the invitation to ${g.email}?` : g.user_id === me.data?.id ? `Leave ${firstName(p.display_name)}'s profile? You'll lose access.` : `Remove ${g.full_name} as a guardian?`))) return;
                     remove.mutate(g.user_id, { onSuccess: () => toast.success("Removed"), onError: (e) => toast.error(errorText(e)) });
                   }}
                   className="grid h-8 w-8 place-items-center rounded-full text-white/35 hover:bg-white/10 hover:text-rose"><Trash2 size={14} /></button>
@@ -234,7 +234,7 @@ function GuardiansSection({ p, index }: { p: Profile; index: number }) {
       )}
       <Modal open={open} onClose={() => setOpen(false)} title="Add a guardian">
         <div className="space-y-5">
-          <p className="text-[14px] text-white/55">They need a Lifelong account first. They'll see everything you see, and can add or change records.</p>
+          <p className="text-[14px] text-white/55">They need a Lifelong account first, and must accept. Then they'll see everything you see, and can add or change records.</p>
           <Field label="Their email" htmlFor="g-email"><Input id="g-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></Field>
           <Field label="Relation" htmlFor="g-rel">
             <Select id="g-rel" value={relation} onChange={(e) => setRelation(e.target.value)}>
@@ -244,7 +244,7 @@ function GuardiansSection({ p, index }: { p: Profile; index: number }) {
           {add.isError && <p role="alert" className="text-[13.5px] text-rose">{errorText(add.error)}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button loading={add.isPending} disabled={!email.includes("@")} onClick={submit}>Add guardian</Button>
+            <Button loading={add.isPending} disabled={!email.includes("@")} onClick={submit}>Send invitation</Button>
           </div>
         </div>
       </Modal>

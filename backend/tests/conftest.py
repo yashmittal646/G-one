@@ -47,9 +47,22 @@ class FakeProvider:
         return {"category": "none"}
 
 
+class Client(TestClient):
+    """Ticks the agreement boxes, so tests that aren't about them don't have to."""
+
+    def request(self, method, url, **kw):
+        body = kw.get("json")
+        if isinstance(body, dict) and method.upper() == "POST":
+            if url in ("/auth/signup", "/auth/claim"):
+                kw["json"] = {"accept_terms": True, **body}
+            elif url == "/profiles":
+                kw["json"] = {"guardian_consent": True, **body}
+        return super().request(method, url, **kw)
+
+
 @pytest.fixture(scope="session")
 def client():
-    with TestClient(app) as c:
+    with Client(app) as c:
         yield c
 
 
@@ -109,6 +122,13 @@ def claim(client, parent, child_id) -> dict:
     r = client.post("/auth/claim", json={"code": code, "email": f"teen{n}@example.com", "password": "password123"})
     assert r.status_code == 201, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}", "email": f"teen{n}@example.com"}
+
+
+def add_guardian(client, guardian, other, child_id, **extra):
+    r = client.post(f"/profiles/{child_id}/guardians", headers=h(guardian), json={"email": other["email"], **extra})
+    assert r.status_code == 201, r.text
+    invite = client.get("/invites", headers=h(other)).json()[-1]
+    assert client.post(f"/invites/{invite['id']}/accept", headers=h(other)).status_code == 204
 
 
 def add_child(client, parent, years: int, sex="female", name="Kid") -> str:
