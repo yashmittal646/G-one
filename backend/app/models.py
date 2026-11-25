@@ -67,6 +67,7 @@ class User(TimestampMixin, Base):
     # "Forgot password": only a SHA-256 of the emailed token is kept, valid for an hour, used once.
     reset_token_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     reset_expires: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
 
 class Profile(TimestampMixin, Base):

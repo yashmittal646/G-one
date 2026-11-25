@@ -1,15 +1,15 @@
 """Child window: buddy (mascot) and language preferences, English learning, and leaving kid mode."""
 
-import time
 from datetime import date
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
+from app import limits
 from app.deps import DB, CurrentActor
 from app.models import User, WordLearned
 from app.permissions import Role, require
-from app.routers.auth import _check_throttle, _failures, user_token
+from app.routers.auth import user_token
 from app.routers.profiles import to_out
 from app.schemas import EnglishOut, ExitKidModeIn, LearnedWord, LearnWordIn, PreferencesIn, ProfileOut, TokenOut, WordCard
 from app.security import age_on, verify_secret
@@ -105,16 +105,13 @@ def learn_word(profile_id: str, body: LearnWordIn, db: DB, actor: CurrentActor):
 
 
 @router.post("/auth/exit-kid-mode", response_model=TokenOut)
-def exit_kid_mode(body: ExitKidModeIn, request: Request, db: DB, actor: CurrentActor):
+def exit_kid_mode(body: ExitKidModeIn, db: DB, actor: CurrentActor):
     """The grown-up who started a child session types their password to get their own session back."""
     if actor.kind != "child" or not actor.started_by:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Not in kid mode")
-    key = f"kid-exit|{actor.profile_id}|{request.client.host if request.client else '-'}"
-    _check_throttle(key)
     user = db.get(User, actor.started_by)
-    if user is None or not verify_secret(body.password, user.password_hash):
-        _failures[key].append(time.monotonic())
+    # Counted per child, wherever the guesses come from: the child is the one holding the device.
+    if user is None or not limits.check_password(f"kid-exit|{actor.profile_id}", lambda: verify_secret(body.password, user.password_hash)):
         # 403, not 401: the app treats 401 as "session expired" and would sign the child out.
         raise HTTPException(status.HTTP_403_FORBIDDEN, "That's not the right password")
-    _failures.pop(key, None)
     return user_token(user)

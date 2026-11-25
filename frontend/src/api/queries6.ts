@@ -148,3 +148,5 @@ export function useDeleteProfile() {
     },
   });
 }
+
+export const useResendVerification = () => useMutation({ mutationFn: () => call(api.POST("/auth/resend-verification")) });

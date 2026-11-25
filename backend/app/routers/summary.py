@@ -3,8 +3,8 @@
 import secrets
 from datetime import date, datetime
 
-from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Query, status
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -31,7 +31,8 @@ from app.models import (
     Vaccination,
     VitalReading,
 )
-from app.permissions import Role, require
+from app.limits import ai_use
+from app.permissions import Role, not_shared, require, resolve_role
 from app.schemas import EmergencyCard, EmergencyLinkOut, EmergencyLinkState, TimelineItem
 from app.security import age_on
 from app.services.medications import is_active
@@ -68,7 +69,8 @@ def emergency_card(profile_id: str, db: DB, actor: CurrentActor):
 
 @router.get("/profiles/{profile_id}/emergency-link", response_model=EmergencyLinkState)
 def get_emergency_link(profile_id: str, db: DB, actor: CurrentActor):
-    profile, _ = require(db, actor, profile_id, "records:write")
+    profile, role = require(db, actor, profile_id, "records:write")
+    not_shared(role)
     t = profile.emergency_token
     return EmergencyLinkState(token=t, path=f"/emergency/{t}" if t else None)
 
@@ -76,7 +78,8 @@ def get_emergency_link(profile_id: str, db: DB, actor: CurrentActor):
 @router.post("/profiles/{profile_id}/emergency-link", response_model=EmergencyLinkOut)
 def create_emergency_link(profile_id: str, db: DB, actor: CurrentActor):
     """Creates (or rotates) a secret link to a read-only emergency card - print it as a QR code."""
-    profile, _ = require(db, actor, profile_id, "records:write")
+    profile, role = require(db, actor, profile_id, "records:write")
+    not_shared(role)
     profile.emergency_token = secrets.token_urlsafe(24)
     db.commit()
     return EmergencyLinkOut(token=profile.emergency_token, path=f"/emergency/{profile.emergency_token}")
@@ -84,7 +87,8 @@ def create_emergency_link(profile_id: str, db: DB, actor: CurrentActor):
 
 @router.delete("/profiles/{profile_id}/emergency-link", status_code=204)
 def revoke_emergency_link(profile_id: str, db: DB, actor: CurrentActor):
-    profile, _ = require(db, actor, profile_id, "records:write")
+    profile, role = require(db, actor, profile_id, "records:write")
+    not_shared(role)
     profile.emergency_token = None
     db.commit()
 
@@ -116,11 +120,12 @@ def timeline(
     actor: CurrentActor,
     since: date | None = None,
     until: date | None = None,
-    limit: int = 100,
-    offset: int = 0,
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0, le=100_000),
 ):
     """Everything that happened, newest first: illnesses, prescriptions, reports, checkups, vaccines..."""
-    require(db, actor, profile_id, "records:read")
+    profile, _ = require(db, actor, profile_id, "records:read")
+    growth = "growth:read" in resolve_role(db, actor, profile)[1]
     pid = profile_id
     items: list[TimelineItem] = []
 
@@ -138,9 +143,9 @@ def timeline(
         items.append(TimelineItem(on=v.given_on, kind="vaccination", title=f"{v.vaccine} (dose {v.dose})", ref_id=v.id))
     for s in db.scalars(select(SymptomLog).where(SymptomLog.profile_id == pid)):
         items.append(TimelineItem(on=s.started_on, kind="symptom", title=s.symptom, detail=f"severity {s.severity}/5", ref_id=s.id))
-    for e in db.scalars(select(PubertyEvent).where(PubertyEvent.profile_id == pid)):
+    for e in db.scalars(select(PubertyEvent).where(PubertyEvent.profile_id == pid)) if growth else ():
         items.append(TimelineItem(on=e.occurred_on, kind="puberty", title=MILESTONE_TITLES.get(e.milestone, e.milestone.replace("_", " ").capitalize()), ref_id=e.id))
-    for g in db.scalars(select(GrowthEntry).where(GrowthEntry.profile_id == pid)):
+    for g in db.scalars(select(GrowthEntry).where(GrowthEntry.profile_id == pid)) if growth else ():
         parts = [f"{g.height_cm} cm" if g.height_cm else "", f"{g.weight_kg} kg" if g.weight_kg else ""]
         items.append(TimelineItem(on=g.measured_on, kind="growth", title="Height & weight", detail=" / ".join(p for p in parts if p), ref_id=g.id))
 
@@ -164,6 +169,7 @@ def _rows(db: Session, model, profile_id: str) -> list[dict]:
 def export_data(profile_id: str, db: DB, actor: CurrentActor):
     """Everything about this person as JSON. Private areas (chats, periods, mood) only for the person themselves."""
     profile, role = require(db, actor, profile_id, "records:read")
+    growth = "growth:read" in resolve_role(db, actor, profile)[1]
     data = {
         "exported_at": datetime.now().isoformat(),
         "profile": {c.key: getattr(profile, c.key) for c in Profile.__table__.columns
@@ -175,6 +181,8 @@ def export_data(profile_id: str, db: DB, actor: CurrentActor):
         "family_history": FamilyHistory, "care_providers": CareProvider, "growth": GrowthEntry,
         "puberty": PubertyEvent, "appointments": Appointment, "vaccinations": Vaccination,
     }.items():
+        if name in ("growth", "puberty") and not growth:
+            continue
         data[name] = _rows(db, model, profile_id)
     if role is Role.self_:
         data["cycle"] = _rows(db, CycleEntry, profile_id)
@@ -192,7 +200,7 @@ def export_data(profile_id: str, db: DB, actor: CurrentActor):
 
 
 class VisitSummaryIn(BaseModel):
-    reason: str | None = None  # "persistent cough", "annual check-up"...
+    reason: str | None = Field(default=None, max_length=300)  # "persistent cough", "annual check-up"...
 
 
 class VisitSummaryOut(BaseModel):
@@ -227,12 +235,14 @@ generic ones). bring_along: documents or items to bring."""
 @router.post("/profiles/{profile_id}/visit-summary", response_model=VisitSummaryOut)
 async def visit_summary(profile_id: str, body: VisitSummaryIn, db: DB, actor: CurrentActor):
     profile, role = require(db, actor, profile_id, "records:read")
+    not_shared(role)
+    ai_use(actor.key)
     facts = health_summary(db, profile, include_private=role is Role.self_)
     prompt = f"Visit reason: {body.reason or 'general consultation'}\n\nPatient: {profile.display_name}, " \
              f"{age_on(profile.dob)} years, {profile.sex}\n\nRecord:\n{facts}"
     try:
         result = await get_provider().json(_VISIT_SYSTEM, prompt, _VISIT_SCHEMA)
-    except AIUnavailable as e:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"AI unavailable: {e}")
+    except AIUnavailable:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The assistant is offline right now. Please try again later.")
     return VisitSummaryOut(**result, facts=facts)
 

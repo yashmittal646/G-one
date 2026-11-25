@@ -52,6 +52,11 @@ class Settings(BaseSettings):
 
     run_scheduler: bool = True
     signups_per_hour: int = 10  # per network address
+    ai_requests_per_10_min: int = 40  # per person
+    max_files_mb_per_profile: int = 150
+    max_children_per_guardian: int = 15
+    # How many proxies of our own sit in front (0 = none). Their part of X-Forwarded-For is believed, nothing else.
+    trusted_proxies: int = 0
 
     @property
     def is_production(self) -> bool:
@@ -59,7 +64,13 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        origins = [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+        return [o for o in origins if not (self.is_production and "localhost" in o)]
+
+    @property
+    def verify_emails(self) -> bool:
+        """Only possible when the server can send mail."""
+        return bool(self.smtp_host)
 
 
 def check_production(settings: Settings) -> None:

@@ -29,6 +29,7 @@ from app.ai.safety import screen_child_message
 from app.config import get_settings
 from app.database import SessionLocal
 from app.deps import DB, CurrentActor
+from app.limits import ai_use
 from app.models import ChatMessage, Conversation, Profile, PubertyEvent, SafetyEvent
 from app.permissions import Actor, Role, is_minor, require, resolve_role
 from app.schemas import ChatIn, ChatMessageOut, ConversationOut, ConversationPatch
@@ -142,6 +143,7 @@ def _sse(payload: dict) -> str:
 async def send_message(conversation_id: str, body: ChatIn, db: DB, actor: CurrentActor):
     """Stream the reply as SSE: {"type":"text","text":...}* then {"type":"done", "safety": {...}|null}."""
     conv, profile, _ = _owned_conversation(db, actor, conversation_id)
+    ai_use(actor.key)
 
     flagged = reminder = None
     if conv.persona == "child":

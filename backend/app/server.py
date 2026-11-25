@@ -1,6 +1,6 @@
 """The whole site from one process, for hosting: the API under /api and the built web app for everything else.
 
-    uvicorn app.server:server --host 0.0.0.0 --port 8000 --proxy-headers
+    uvicorn app.server:server --host 0.0.0.0 --port 8000
 
 In development the API runs on its own (app.main:app) and Vite serves the web app.
 """
@@ -65,7 +65,10 @@ def site(path: str):
         raise HTTPException(404)  # an old release's file: the app notices and reloads
     if not (DIST / "index.html").is_file():
         raise HTTPException(503, "The web app isn't built yet: run `npm run build` in frontend/")
-    return _index()
+    page = _index()
+    if path.startswith(("emergency/", "reset-password", "verify-email")):
+        page.headers["X-Robots-Tag"] = "noindex, nofollow"  # private links stay out of search engines
+    return page
 
 
 server.mount("/", web)

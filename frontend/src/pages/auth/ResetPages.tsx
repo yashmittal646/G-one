@@ -1,7 +1,7 @@
 import { ArrowRight, MailCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { api, ApiError, call } from "../../api/client";
 import { Button, Field, Input, PasswordInput } from "../../components/app/ui";
@@ -50,9 +50,34 @@ export function ForgotPasswordPage() {
   );
 }
 
+/** Secrets in emailed links sit after the #, which browsers never send to servers. Taken out of the address bar too. */
+function useLinkToken() {
+  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "");
+  useEffect(() => {
+    if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname);
+  }, []);
+  return token;
+}
+
+export function VerifyEmailPage() {
+  const token = useLinkToken();
+  const started = useRef(false);
+  const [result, setResult] = useState<"checking" | "done" | string>("checking");
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    call(api.POST("/auth/verify-email", { body: { token } }))
+      .then(() => setResult("done"))
+      .catch((e) => setResult(e instanceof ApiError ? e.message : String(e)));
+  }, [token]);
+  const home = <Link to="/app" className="text-white underline-offset-4 hover:underline">Continue to Lifelong</Link>;
+  if (result === "checking") return <AuthLayout title="Confirming your email" subtitle="One moment." footer={home}>{null}</AuthLayout>;
+  if (result === "done") return <AuthLayout title="Email confirmed" subtitle="Other people can now add you as a guardian or share with you." footer={null}>{home}</AuthLayout>;
+  return <AuthLayout title="That didn't work" subtitle={result} footer={home}>{null}</AuthLayout>;
+}
+
 export function ResetPasswordPage() {
-  const [params] = useSearchParams();
-  const token = params.get("token") ?? "";
+  const token = useLinkToken();
   const { signIn } = useAuthActions();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);

@@ -11,6 +11,7 @@ from sqlalchemy.exc import DataError
 from app.config import check_production, get_settings
 from app.database import SessionLocal
 from app.headers import SecurityHeaders
+from app.limits import BodyLimit
 from app.migrate import upgrade_db
 from app.routers import auth, care, chat, home, kid, learning, profiles, records, summary, tracking, wellbeing
 from app.services.content_seed import seed_content
@@ -56,6 +57,7 @@ app.add_middleware(
 )
 
 
+app.add_middleware(BodyLimit)
 # Health data must never sit in a shared or browser cache.
 app.add_middleware(SecurityHeaders, extra={"Cache-Control": "no-store"})
 
@@ -69,6 +71,11 @@ async def _value_too_long(_: Request, exc: DataError):
     # Safety net: Postgres rejects text longer than a column allows (SQLite never did). Explain instead of a 500.
     log.warning("Database rejected a value: %s", exc.orig)
     return JSONResponse(status_code=422, content={"detail": "One of the values is too long or not in the right format. Please shorten it and try again."})
+
+
+@app.exception_handler(OverflowError)
+async def _out_of_range(_: Request, exc: OverflowError):
+    return JSONResponse(status_code=422, content={"detail": "One of the dates or numbers is out of range."})
 
 
 @app.exception_handler(Exception)

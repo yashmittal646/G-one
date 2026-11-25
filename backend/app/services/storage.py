@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 
 from sqlalchemy import delete as sql_delete
+from sqlalchemy import func, select
 
 from app.config import get_settings
 from app.database import SessionLocal, is_sqlite
@@ -56,6 +57,15 @@ def load(key: str) -> bytes:
         return _path(key).read_bytes()
     except FileNotFoundError as e:
         raise FileMissing(key) from e
+
+
+def used_bytes(profile_id: str) -> int:
+    folder = _path(profile_id)
+    on_disk = sum(f.stat().st_size for f in folder.iterdir()) if folder.is_dir() else 0
+    if not _in_database():
+        return on_disk
+    with SessionLocal() as db:
+        return on_disk + (db.scalar(select(func.sum(func.length(FileBlob.data))).where(FileBlob.profile_id == profile_id)) or 0)
 
 
 def delete(key: str) -> None:

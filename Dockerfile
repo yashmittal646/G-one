@@ -7,7 +7,7 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM python:3.13-slim
-ENV PYTHONUNBUFFERED=1 ENVIRONMENT=production WEB_DIR=/srv/web
+ENV PYTHONUNBUFFERED=1 ENVIRONMENT=production WEB_DIR=/srv/web TRUSTED_PROXIES=1
 WORKDIR /srv/backend
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
@@ -17,4 +17,4 @@ RUN useradd --create-home app && mkdir -p data && chown -R app data
 USER app
 EXPOSE 8000
 # One worker on purpose: the daily reminder job and the login limits live in this process.
-CMD ["sh", "-c", "exec uvicorn app.server:server --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "exec uvicorn app.server:server --host 0.0.0.0 --port ${PORT:-8000} --no-proxy-headers --no-server-header"]

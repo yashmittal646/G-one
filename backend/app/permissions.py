@@ -114,6 +114,11 @@ def require(db: Session, actor: Actor, profile_id: str, permission: str) -> tupl
     return profile, role
 
 
+def not_shared(role: Role) -> None:
+    if role is Role.grantee:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the person themselves or a guardian can do this")
+
+
 def is_guardian(db: Session, user_id: str, profile: Profile) -> bool:
     return bool(
         db.scalar(

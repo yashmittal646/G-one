@@ -5,6 +5,7 @@
 - AnthropicProvider: Claude via the paid API; set AI_PROVIDER=anthropic and ANTHROPIC_API_KEY.
 """
 
+import asyncio
 import base64
 import io
 import json
@@ -31,10 +32,25 @@ class Attachment:
     data: bytes
 
 
+class UnreadableFile(Exception):
+    pass
+
+
+MAX_PDF_PAGES, MAX_PDF_TEXT = 30, 60_000
+
+
 def pdf_to_text(data: bytes) -> str:
     from pypdf import PdfReader
 
-    return "\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(data)).pages)
+    try:
+        text, pages = "", PdfReader(io.BytesIO(data)).pages
+        for i in range(min(len(pages), MAX_PDF_PAGES)):
+            text += (pages[i].extract_text() or "") + "\n"
+            if len(text) > MAX_PDF_TEXT:
+                break
+        return text[:MAX_PDF_TEXT]
+    except Exception as e:  # pypdf raises all sorts of things on damaged or hostile files
+        raise UnreadableFile from e
 
 
 class OllamaProvider:
@@ -73,7 +89,7 @@ class OllamaProvider:
         images, texts = [], []
         for a in attachments:
             if a.media_type == "application/pdf":
-                texts.append(pdf_to_text(a.data))
+                texts.append(await asyncio.to_thread(pdf_to_text, a.data))  # don't stall everyone else
             else:
                 images.append(base64.b64encode(a.data).decode())
         user = {"role": "user", "content": "\n\n".join([*texts, prompt])}

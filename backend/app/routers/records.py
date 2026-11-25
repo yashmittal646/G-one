@@ -9,10 +9,11 @@ from fastapi.responses import Response
 from sqlalchemy import select
 
 from app.ai.extraction import extract_labs, extract_prescription
-from app.ai.providers import AIUnavailable
+from app.ai.providers import AIUnavailable, UnreadableFile
 from app.config import get_settings
 from app.deps import DB, CurrentActor
 from app.models import Document, DocumentKind, LabResult, MedicalRecord, Prescription, RecordKind
+from app.limits import ai_use
 from app.permissions import require
 from app.routers._common import get_owned
 from app.schemas import (
@@ -102,7 +103,7 @@ async def upload_document(
     actor: CurrentActor,
     file: UploadFile = File(...),
     kind: DocumentKind = Form(...),
-    title: str = Form(...),
+    title: str = Form(..., min_length=1, max_length=200),
     document_date: date | None = Form(None),
 ):
     require(db, actor, profile_id, "records:write")
@@ -114,11 +115,14 @@ async def upload_document(
     if not _looks_like(file.content_type, data):
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "That file is damaged or isn't a real PDF, JPG, PNG or WEBP")
 
+    if storage.used_bytes(profile_id) + len(data) > settings.max_files_mb_per_profile * 1024 * 1024:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The storage for this person is full. Delete some old documents first.")
+
     doc = Document(
         profile_id=profile_id,
         kind=kind,
         title=title,
-        filename=Path(file.filename or "upload").name,
+        filename=Path(file.filename or "upload").name[-120:],
         content_type=file.content_type,
         storage_key=storage.save(profile_id, data, ALLOWED_TYPES[file.content_type]),
         document_date=document_date,
@@ -167,6 +171,7 @@ async def extract_document(profile_id: str, document_id: str, db: DB, actor: Cur
     """
     require(db, actor, profile_id, "records:write")
     doc = get_owned(db, Document, profile_id, document_id)
+    ai_use(actor.key)
     data = _file(doc.storage_key)
     try:
         if doc.kind == DocumentKind.prescription:
@@ -176,10 +181,14 @@ async def extract_document(profile_id: str, document_id: str, db: DB, actor: Cur
             return {"kind": "prescription", "draft": {**draft, "document_id": doc.id}}
 
         extracted = await extract_labs(doc.content_type, data)
-    except AIUnavailable as e:
+    except UnreadableFile:
         doc.extraction_status = "failed"
         db.commit()
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"AI unavailable: {e}")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "This PDF is damaged or protected, so it can't be read. Try a photo of it.")
+    except AIUnavailable:
+        doc.extraction_status = "failed"
+        db.commit()
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The AI that reads reports is offline right now. Your file is saved; try reading it again later.")
 
     taken_on = _parse_date(extracted.get("report_date")) or doc.document_date or date.today()
     labs = [

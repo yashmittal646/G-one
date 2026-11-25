@@ -87,6 +87,64 @@
     }
    }
   },
+  "/auth/verify-email": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Verify Email",
+    "operationId": "verify_email_auth_verify_email_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VerifyEmailIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/resend-verification": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Resend Verification",
+    "operationId": "resend_verification_auth_resend_verification_post",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/auth/forgot-password": {
    "post": {
     "tags": [
@@ -2547,7 +2605,9 @@
       "schema": {
        "anyOf": [
         {
-         "type": "integer"
+         "type": "integer",
+         "maximum": 36500,
+         "minimum": 0
         },
         {
          "type": "null"
@@ -3826,6 +3886,8 @@
       "required": false,
       "schema": {
        "type": "integer",
+       "maximum": 366,
+       "minimum": 1,
        "default": 30,
        "title": "Days"
       }
@@ -3960,7 +4022,9 @@
       "schema": {
        "anyOf": [
         {
-         "type": "integer"
+         "type": "integer",
+         "maximum": 36500,
+         "minimum": 1
         },
         {
          "type": "null"
@@ -4447,6 +4511,11 @@
     "summary": "Family Conditions",
     "description": "Conditions the screening rules understand.",
     "operationId": "family_conditions_profiles__profile_id__family_history_conditions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
     "parameters": [
      {
       "name": "profile_id",
@@ -5239,6 +5308,8 @@
       "required": false,
       "schema": {
        "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
        "default": 100,
        "title": "Limit"
       }
@@ -5249,6 +5320,8 @@
       "required": false,
       "schema": {
        "type": "integer",
+       "maximum": 100000,
+       "minimum": 0,
        "default": 0,
        "title": "Offset"
       }
@@ -6347,7 +6420,9 @@
      "recurrence_months": {
       "anyOf": [
        {
-        "type": "integer"
+        "type": "integer",
+        "maximum": 600.0,
+        "minimum": 1.0
        },
        {
         "type": "null"
@@ -6416,7 +6491,9 @@
      "recurrence_months": {
       "anyOf": [
        {
-        "type": "integer"
+        "type": "integer",
+        "maximum": 600.0,
+        "minimum": 1.0
        },
        {
         "type": "null"
@@ -6541,6 +6618,8 @@
      },
      "title": {
       "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
       "title": "Title"
      },
      "document_date": {
@@ -6568,10 +6647,12 @@
     "properties": {
      "current_password": {
       "type": "string",
+      "maxLength": 200,
       "title": "Current Password"
      },
      "new_password": {
       "type": "string",
+      "maxLength": 200,
       "minLength": 8,
       "title": "New Password"
      }
@@ -6626,6 +6707,8 @@
     "properties": {
      "code": {
       "type": "string",
+      "maxLength": 40,
+      "minLength": 4,
       "title": "Code"
      },
      "email": {
@@ -6635,6 +6718,7 @@
      },
      "password": {
       "type": "string",
+      "maxLength": 200,
       "minLength": 8,
       "title": "Password"
      }
@@ -6962,6 +7046,7 @@
     "properties": {
      "password": {
       "type": "string",
+      "maxLength": 200,
       "title": "Password"
      }
     },
@@ -7977,6 +8062,7 @@
      },
      "password": {
       "type": "string",
+      "maxLength": 200,
       "title": "Password"
      }
     },
@@ -8011,6 +8097,11 @@
        }
       ],
       "title": "Own Profile Id"
+     },
+     "needs_email_check": {
+      "type": "boolean",
+      "title": "Needs Email Check",
+      "default": false
      }
     },
     "type": "object",
@@ -8068,7 +8159,9 @@
      "days": {
       "anyOf": [
        {
-        "type": "integer"
+        "type": "integer",
+        "maximum": 3650.0,
+        "minimum": 1.0
        },
        {
         "type": "null"
@@ -8870,7 +8963,8 @@
      "blood_group": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(A|B|AB|O)[+-]$"
        },
        {
         "type": "null"
@@ -9582,12 +9676,14 @@
      },
      "password": {
       "type": "string",
+      "maxLength": 200,
       "minLength": 8,
       "title": "Password"
      },
      "full_name": {
       "type": "string",
       "maxLength": 120,
+      "minLength": 1,
       "title": "Full Name"
      },
      "dob": {
@@ -9904,12 +10000,27 @@
     ],
     "title": "ValidationError"
    },
+   "VerifyEmailIn": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "maxLength": 600,
+      "title": "Token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token"
+    ],
+    "title": "VerifyEmailIn"
+   },
    "VisitSummaryIn": {
     "properties": {
      "reason": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 300
        },
        {
         "type": "null"

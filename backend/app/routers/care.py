@@ -2,7 +2,7 @@
 
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
 
 from app.deps import DB, CurrentActor
@@ -216,7 +216,7 @@ def log_dose(profile_id: str, medication_id: str, body: DoseIn, db: DB, actor: C
 
 
 @router.get("/medications/adherence", response_model=list[AdherenceOut])
-def adherence(profile_id: str, db: DB, actor: CurrentActor, days: int = 30):
+def adherence(profile_id: str, db: DB, actor: CurrentActor, days: int = Query(30, ge=1, le=366)):
     require(db, actor, profile_id, "records:read")
     end = date.today()
     start = end - timedelta(days=days - 1)
@@ -267,7 +267,7 @@ def _vital_out(v: VitalReading, age: int) -> VitalOut:
 
 @router.get("/vitals", response_model=list[VitalOut])
 def list_vitals(
-    profile_id: str, db: DB, actor: CurrentActor, kind: VitalKind | None = None, days: int | None = None
+    profile_id: str, db: DB, actor: CurrentActor, kind: VitalKind | None = None, days: int | None = Query(None, ge=1, le=36500)
 ):
     """Filter by kind for a graph; `days` limits to recent readings."""
     profile, _ = require(db, actor, profile_id, "records:read")
@@ -347,7 +347,7 @@ def list_family_history(profile_id: str, db: DB, actor: CurrentActor):
 
 
 @router.get("/family-history/conditions", response_model=list[str])
-def family_conditions(profile_id: str):
+def family_conditions(profile_id: str, actor: CurrentActor):
     """Conditions the screening rules understand."""
     return sorted(FAMILY_CONDITIONS)
 

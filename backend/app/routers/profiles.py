@@ -2,12 +2,12 @@ import secrets
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.config import get_settings
 from app.deps import DB, CurrentActor, CurrentUserId
 from app.models import AccessGrant, AuditLog, Guardianship, Profile, User
-from app.permissions import Actor, Role, is_guardian, is_minor, require, resolve_role
+from app.permissions import Actor, Role, is_guardian, is_minor, not_shared, require, resolve_role
 from app.schemas import (
     AccessEntry,
     ClaimCodeOut,
@@ -20,7 +20,7 @@ from app.schemas import (
     ShareOut,
     TokenOut,
 )
-from app.security import age_on, create_token, hash_secret
+from app.security import age_on, create_token, token_hash
 from app.services.erase import erase_profile
 from app.services.schedules import seed_vaccinations, sync_screening_appointments
 
@@ -47,6 +47,12 @@ def to_out(profile: Profile, role: Role) -> ProfileOut:
         window="child" if is_minor(profile) else "adult",
         has_own_login=profile.owner_user_id is not None,
     )
+
+
+def _confirmed(user: User) -> None:
+    """Someone may have signed up with an email that isn't theirs: give access only to its proven owner."""
+    if settings.verify_emails and not user.email_verified:
+        raise HTTPException(status.HTTP_409_CONFLICT, "That person hasn't confirmed their email yet. Ask them to open the link we sent them.")
 
 
 def _require_guardian(db, actor: Actor, profile_id: str) -> Profile:
@@ -77,6 +83,9 @@ def create_child(body: ProfileIn, db: DB, user_id: CurrentUserId):
     """Add a child. The caller becomes their first guardian."""
     if age_on(body.dob) >= settings.adult_age:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Adults sign up for their own account")
+    count = db.scalar(select(func.count(Guardianship.id)).where(Guardianship.guardian_user_id == user_id))
+    if count >= settings.max_children_per_guardian:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "You've reached the most children one account can add")
     profile = Profile(**body.model_dump(exclude={"vaccines_up_to_date"}))
     db.add(profile)
     db.flush()
@@ -97,6 +106,7 @@ def get_profile(profile_id: str, db: DB, actor: CurrentActor):
 @router.patch("/{profile_id}", response_model=ProfileOut)
 def update_profile(profile_id: str, body: ProfileUpdate, db: DB, actor: CurrentActor):
     profile, role = require(db, actor, profile_id, "records:write")
+    not_shared(role)  # people it's shared with add records; they don't change who this person is
     for k, v in body.model_dump(exclude_unset=True).items():
         setattr(profile, k, v)
     db.commit()
@@ -118,7 +128,8 @@ def delete_child_profile(profile_id: str, db: DB, actor: CurrentActor):
 
 @router.get("/{profile_id}/guardians", response_model=list[GuardianOut])
 def list_guardians(profile_id: str, db: DB, actor: CurrentActor):
-    profile, _ = require(db, actor, profile_id, "records:read")
+    profile, role = require(db, actor, profile_id, "records:read")
+    not_shared(role)  # guardians' email addresses are the family's business
     return [
         GuardianOut(user_id=g.guardian.id, full_name=g.guardian.full_name, email=g.guardian.email, relation=g.relation)
         for g in profile.guardianships
@@ -132,6 +143,7 @@ def add_guardian(profile_id: str, body: GuardianInviteIn, db: DB, actor: Current
     other = db.scalar(select(User).where(User.email == body.email.lower()))
     if other is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No account with that email - ask them to sign up first")
+    _confirmed(other)
     if is_guardian(db, other.id, profile):
         raise HTTPException(status.HTTP_409_CONFLICT, "Already a guardian")
     db.add(Guardianship(guardian_user_id=other.id, profile_id=profile.id, relation=body.relation))
@@ -160,7 +172,8 @@ def start_child_session(profile_id: str, db: DB, actor: CurrentActor):
     profile = _require_guardian(db, actor, profile_id)
     if age_on(profile.dob) >= settings.self_login_age or profile.owner_user_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Children 14+ use their own login")
-    token = create_token({"sub": profile.id, "kind": "child", "by": actor.user_id}, settings.child_session_minutes)
+    version = db.get(User, actor.user_id).token_version
+    token = create_token({"sub": profile.id, "kind": "child", "by": actor.user_id, "v": version}, settings.child_session_minutes)
     return TokenOut(access_token=token)
 
 
@@ -178,8 +191,8 @@ def create_claim_code(profile_id: str, db: DB, actor: CurrentActor):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Own login is available from age {settings.self_login_age}")
     if profile.owner_user_id:
         raise HTTPException(status.HTTP_409_CONFLICT, "Child already has a login")
-    code = secrets.token_urlsafe(6)
-    profile.claim_code_hash = hash_secret(code)
+    code = secrets.token_hex(6)
+    profile.claim_code_hash = token_hash(code)
     profile.claim_code_expires = datetime.now(timezone.utc) + timedelta(days=7)
     db.commit()
     return ClaimCodeOut(code=code, expires_at=profile.claim_code_expires)
@@ -206,6 +219,7 @@ def share_profile(profile_id: str, body: ShareIn, db: DB, actor: CurrentActor):
     grantee = db.scalar(select(User).where(User.email == body.email.lower()))
     if grantee is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No account with that email")
+    _confirmed(grantee)
     grant = db.scalar(
         select(AccessGrant).where(AccessGrant.profile_id == profile.id, AccessGrant.grantee_user_id == grantee.id)
     )

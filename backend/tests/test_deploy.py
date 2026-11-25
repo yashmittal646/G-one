@@ -40,13 +40,13 @@ def test_fake_and_missing_files_are_explained(client, monkeypatch):
 def test_login_guesses_are_capped_per_account_from_any_address(client):
     user = signup(client)
     bad = {"email": user["email"], "password": "wrong-password"}
-    from app.routers import auth
+    from app import limits
 
     codes = []
     for _ in range(21):
         # pretend each guess comes from a new address: clear only the per-address counter
-        for k in [k for k in auth._failures if k.startswith(user["email"])]:
-            del auth._failures[k]
+        for k in [k for k in limits._hits if k.startswith("login|")]:
+            del limits._hits[k]
         codes.append(client.post("/auth/login", json=bad).status_code)
     assert codes[:20] == [401] * 20 and codes[20] == 429
 

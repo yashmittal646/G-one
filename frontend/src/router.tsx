@@ -21,6 +21,7 @@ const SignupPage = lazy(() => import("./pages/auth/AuthPages").then((m) => ({ de
 const ClaimPage = lazy(() => import("./pages/auth/AuthPages").then((m) => ({ default: m.ClaimPage })));
 const ForgotPasswordPage = lazy(() => import("./pages/auth/ResetPages").then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import("./pages/auth/ResetPages").then((m) => ({ default: m.ResetPasswordPage })));
+const VerifyEmailPage = lazy(() => import("./pages/auth/ResetPages").then((m) => ({ default: m.VerifyEmailPage })));
 const Landing = lazy(() => import("./pages/Landing"));
 const ReportsPage = lazy(() => import("./pages/app/Reports"));
 const HealthPage = lazy(() => import("./pages/app/Health"));
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
       { path: "/claim", element: <GuestOnly><ClaimPage /></GuestOnly> },
       { path: "/forgot-password", element: <ForgotPasswordPage /> },
       { path: "/reset-password", element: <ResetPasswordPage /> },
+      { path: "/verify-email", element: <VerifyEmailPage /> },
       { path: "/emergency/:token", element: <Suspense fallback={null}><EmergencyPage /></Suspense> },
       {
         path: "/kid",

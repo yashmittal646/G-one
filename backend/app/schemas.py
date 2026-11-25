@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field
 
 from app.models import AppointmentKind, DocumentKind, RecordKind, Sex, VitalKind
 
@@ -13,24 +13,33 @@ class ORM(BaseModel):
 # ---------------------------------------------------------------- auth
 
 
+def _real_dob(d: date) -> date:
+    if not date(1900, 1, 1) <= d <= date.today():
+        raise ValueError("That date of birth isn't possible")
+    return d
+
+
+Dob = Annotated[date, AfterValidator(_real_dob)]
+
+
 class SignupIn(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8)
-    full_name: str = Field(max_length=120)
+    password: str = Field(min_length=8, max_length=200)
+    full_name: str = Field(min_length=1, max_length=120)
     # Optional: create the user's own (adult) health profile at signup.
-    dob: date | None = None
+    dob: Dob | None = None
     sex: Sex | None = None
 
 
 class LoginIn(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(max_length=200)
 
 
 class ClaimAccountIn(BaseModel):
-    code: str
+    code: str = Field(min_length=4, max_length=40)
     email: EmailStr
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=200)
 
 
 class TokenOut(BaseModel):
@@ -43,16 +52,21 @@ class MeOut(BaseModel):
     email: str
     full_name: str
     own_profile_id: str | None
+    needs_email_check: bool = False  # ask them to confirm their email
 
 
 class OwnProfileIn(BaseModel):
-    dob: date
+    dob: Dob
     sex: Sex
     blood_group: str | None = Field(default=None, pattern="^(A|B|AB|O)[+-]$")
 
 
 class ForgotPasswordIn(BaseModel):
     email: EmailStr
+
+
+class VerifyEmailIn(BaseModel):
+    token: str = Field(max_length=600)
 
 
 class ResetPasswordIn(BaseModel):
@@ -65,12 +79,12 @@ class MeUpdate(BaseModel):
 
 
 class ChangePasswordIn(BaseModel):
-    current_password: str
-    new_password: str = Field(min_length=8)
+    current_password: str = Field(max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
 
 
 class DeleteAccountIn(BaseModel):
-    password: str
+    password: str = Field(max_length=200)
 
 
 # ---------------------------------------------------------------- profiles
@@ -78,9 +92,9 @@ class DeleteAccountIn(BaseModel):
 
 class ProfileIn(BaseModel):
     display_name: str = Field(max_length=120)
-    dob: date
+    dob: Dob
     sex: Sex
-    blood_group: str | None = None
+    blood_group: str | None = Field(default=None, pattern="^(A|B|AB|O)[+-]$")
     avatar: str | None = Field(default=None, max_length=16)  # an emoji, e.g. "🦊"
     home_language: str = Field(default="en", pattern="^(en|hi|kn|ta|te|mr)$")  # helps them learn English
     # For a child added after birth: treat doses due before today as already done (date unknown).
@@ -201,7 +215,7 @@ class Medication(BaseModel):
     name: str
     dose: str | None = None
     frequency: str | None = None
-    days: int | None = None
+    days: int | None = Field(default=None, ge=1, le=3650)
 
 
 class PrescriptionIn(BaseModel):
@@ -285,7 +299,7 @@ class AppointmentIn(BaseModel):
     kind: AppointmentKind
     title: str = Field(max_length=200)
     due_on: date
-    recurrence_months: int | None = None
+    recurrence_months: int | None = Field(default=None, ge=1, le=600)
     provider_id: str | None = None
     notes: str | None = None
 

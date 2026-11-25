@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/queries";
-import { useChangePassword, useDeleteAccount, useLogoutEverywhere, useServerInfo, useStartOwnProfile, useUpdateMe } from "../../api/queries6";
+import { useChangePassword, useDeleteAccount, useLogoutEverywhere, useResendVerification, useServerInfo, useStartOwnProfile, useUpdateMe } from "../../api/queries6";
 import { AccentCard, SectionTitle } from "../../components/app/fancy";
 import { Button, Field, Input, Modal, PageHeader, PasswordInput, Segmented, Skeleton } from "../../components/app/ui";
 import { useAuthActions } from "../../lib/auth";
@@ -19,7 +19,7 @@ export default function SettingsPage() {
     <div>
       <PageHeader title={<>Account <span className="font-serif font-normal italic">settings</span></>} subtitle={me.data.email} />
       <div className="grid gap-5 lg:grid-cols-2">
-        <AccountSection name={me.data.full_name} email={me.data.email} />
+        <AccountSection name={me.data.full_name} email={me.data.email} unconfirmed={me.data.needs_email_check} />
         {!me.data.own_profile_id ? <TrackSelfSection /> : <AiSection />}
         <PasswordSection />
         <SessionsSection />
@@ -30,7 +30,8 @@ export default function SettingsPage() {
   );
 }
 
-function AccountSection({ name, email }: { name: string; email: string }) {
+function AccountSection({ name, email, unconfirmed }: { name: string; email: string; unconfirmed: boolean }) {
+  const resend = useResendVerification();
   const update = useUpdateMe();
   const [value, setValue] = useState(name);
   useEffect(() => setValue(name), [name]);
@@ -48,6 +49,13 @@ function AccountSection({ name, email }: { name: string; email: string }) {
         <Field label="Email" htmlFor="a-email" hint="Used to sign in. Other guardians add you with it.">
           <Input id="a-email" value={email} disabled />
         </Field>
+        {unconfirmed && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border hairline bg-white/[0.03] p-4 text-[13.5px] text-white/60">
+            <span>Your email isn't confirmed yet. Until it is, others can't add you as a guardian or share with you.</span>
+            <Button size="sm" variant="secondary" loading={resend.isPending}
+              onClick={() => resend.mutate(undefined, { onSuccess: () => toast.success("Link sent", { description: "Check your inbox, and spam." }), onError: (e) => toast.error(errorText(e)) })}>Send the link</Button>
+          </div>
+        )}
       </div>
     </AccentCard>
   );

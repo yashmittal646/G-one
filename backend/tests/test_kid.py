@@ -93,8 +93,8 @@ def test_exit_kid_mode_is_throttled(client):
     parent = signup(client)
     kid = add_child(client, parent, 7)
     child = child_session(client, parent, kid)
-    codes = [client.post("/auth/exit-kid-mode", headers=child, json={"password": f"x{i}"}).status_code for i in range(6)]
-    assert codes[:5] == [403] * 5 and codes[5] == 429
+    codes = [client.post("/auth/exit-kid-mode", headers=child, json={"password": f"x{i}"}).status_code for i in range(9)]
+    assert codes[:8] == [403] * 8 and codes[8] == 429
 
 
 def test_teen_with_own_login_can_set_buddy(client):

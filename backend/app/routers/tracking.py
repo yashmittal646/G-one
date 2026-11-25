@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from sqlalchemy import select
 
 from app.deps import DB, CurrentActor
@@ -91,7 +91,7 @@ def delete_puberty(profile_id: str, event_id: str, db: DB, actor: CurrentActor):
 
 
 @router.get("/appointments", response_model=list[AppointmentOut])
-def list_appointments(profile_id: str, db: DB, actor: CurrentActor, state: str | None = None, within_days: int | None = None):
+def list_appointments(profile_id: str, db: DB, actor: CurrentActor, state: str | None = None, within_days: int | None = Query(None, ge=0, le=36500)):
     require(db, actor, profile_id, "records:read")
     q = select(Appointment).where(Appointment.profile_id == profile_id)
     if state:

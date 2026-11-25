@@ -13,7 +13,8 @@ host that runs a Dockerfile (Render, Koyeb, Fly.io, ...).
    | `JWT_SECRET` | 48+ random characters: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
    | `DATABASE_URL` | Neon connection string |
    | `PUBLIC_URL` | the site's address, e.g. `https://lifelong.onrender.com` |
-   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | for password-reset emails (e.g. Brevo's free plan) |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | for password-reset and confirm-your-email messages (e.g. Brevo's free plan). Strongly recommended: without it emails are never confirmed |
+   | `TRUSTED_PROXIES` | how many proxies the host puts in front of the app. The Dockerfile says 1 (Render, Fly, Railway); use 2 behind Cloudflare as well. Too high lets visitors fake their address |
    | `AI_PROVIDER` ... | see below |
 
    The server refuses to start in production with the default secret, a local SQLite file or a non-https address.
