@@ -24,6 +24,7 @@ import { Badge, Button, Card, cx, EmptyState, Field, Input, Modal, Segmented, Sk
 import { firstName, isoToday, shortDate } from "../../lib/format";
 import { PrescriptionModal } from "./Medicines";
 import { canEdit, usePerson } from "./Person";
+import { ask } from "../../components/app/ask";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
 const KIND_LABEL: Record<Schemas["DocumentKind"], string> = { report: "Lab report", prescription: "Prescription", scan: "Scan / X-ray", other: "Other" };
@@ -393,7 +394,7 @@ function TrendChart({ test }: { test: string }) {
             <span className="flex-1 font-medium tabular-nums" style={{ color: color(d.flag) }}>{d.value} <span className="font-normal text-white/40">{s.unit}</span></span>
             {d.flag && <Badge tone={d.flag === "low" ? "rose" : "apricot"}>{d.flag}</Badge>}
             {canEdit(p) && (
-              <button aria-label={`Delete ${test} on ${d.taken_on}`} onClick={() => confirm("Delete this result?") && del.mutate(d.id)}
+              <button aria-label={`Delete ${test} on ${d.taken_on}`} onClick={async () => (await ask("Delete this result?")) && del.mutate(d.id)}
                 className="text-white/30 opacity-0 transition-opacity hover:text-rose focus-visible:opacity-100 group-hover:opacity-100">
                 <Trash2 size={14} />
               </button>
@@ -494,7 +495,7 @@ function DocCard({ d, editable, onDraft }: { d: DocumentOut; editable: boolean; 
           {editable && (
             <div className="mt-3 flex items-center gap-2">
               {canRead && <Button size="sm" variant="secondary" icon={<Sparkles size={13} />} loading={extract.isPending} onClick={read}>Read with AI</Button>}
-              <button aria-label={`Delete ${d.title}`} onClick={() => confirm(`Delete "${d.title}"? Values already confirmed stay in the graphs.`) && del.mutate(d.id)} className="ml-auto text-white/35 hover:text-rose">
+              <button aria-label={`Delete ${d.title}`} onClick={async () => (await ask(`Delete "${d.title}"? Values already confirmed stay in the graphs.`)) && del.mutate(d.id)} className="ml-auto text-white/35 hover:text-rose">
                 <Trash2 size={15} />
               </button>
             </div>

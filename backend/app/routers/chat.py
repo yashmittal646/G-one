@@ -192,7 +192,7 @@ async def send_message(conversation_id: str, body: ChatIn, db: DB, actor: Curren
             if not finished:
                 save(parts, stopped=True)
 
-    return StreamingResponse(events(), media_type="text/event-stream")
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"X-Accel-Buffering": "no"})
 
 
 @router.get("/profiles/{profile_id}/safety-events")

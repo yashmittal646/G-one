@@ -6,7 +6,7 @@ import { ApiError, type Profile } from "../../api/client";
 import { useMe, useProfile } from "../../api/queries";
 import { type WordCard, useEnglish, useExitKidMode } from "../../api/queries5";
 import { cx } from "../../components/app/ui";
-import { useAuthActions, useSession } from "../../lib/auth";
+import { returnTo, useAuthActions, useSession } from "../../lib/auth";
 import { firstName } from "../../lib/format";
 import { tidyName } from "../../lib/theme";
 import { useSpeech } from "../../lib/speech";
@@ -33,7 +33,7 @@ export function KidLayout() {
   const { id, loading } = useKidProfileId();
   const profile = useProfile(id ?? "");
 
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!session) return <Navigate to="/login" replace state={returnTo(location.pathname)} />;
   if (loading || (id && profile.isLoading)) return <div className="kid min-h-svh" style={paletteStyle(null)} />;
   if (!id || !profile.data || profile.data.window !== "child") return <Navigate to="/app" replace />;
   return <KidShell p={{ ...profile.data, display_name: tidyName(profile.data.display_name) }} kidMode={session.kind === "child"} />;

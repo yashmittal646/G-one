@@ -1,16 +1,19 @@
 import time
 from collections import defaultdict, deque
-from datetime import datetime, timezone
+import hashlib
+import secrets
+from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
 from sqlalchemy import select
 
 from app.config import get_settings
 from app.deps import DB, CurrentUserId
 from app.models import Guardianship, Profile, User
-from app.schemas import ChangePasswordIn, ClaimAccountIn, DeleteAccountIn, LoginIn, MeOut, MeUpdate, OwnProfileIn, SignupIn, TokenOut
+from app.schemas import ChangePasswordIn, ClaimAccountIn, DeleteAccountIn, ForgotPasswordIn, LoginIn, MeOut, MeUpdate, OwnProfileIn, ResetPasswordIn, SignupIn, TokenOut
 from app.permissions import is_minor
 from app.security import age_on, create_token, hash_secret, verify_secret
+from app.services import mail
 from app.services.erase import erase_private_data, erase_profile
 from app.services.schedules import sync_screening_appointments
 
@@ -26,11 +29,11 @@ def _throttle_key(request: Request, email: str) -> str:
     return f"{email.lower()}|{request.client.host if request.client else '-'}"
 
 
-def _check_throttle(key: str) -> None:
+def _check_throttle(key: str, limit: int = MAX_FAILURES) -> None:
     attempts = _failures[key]
     while attempts and attempts[0] < time.monotonic() - WINDOW_SECONDS:
         attempts.popleft()
-    if len(attempts) >= MAX_FAILURES:
+    if len(attempts) >= limit:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many attempts. Try again in 15 minutes.")
 
 
@@ -39,8 +42,22 @@ def user_token(user: User) -> TokenOut:
     return TokenOut(access_token=create_token(claims, settings.access_token_minutes))
 
 
+_signups: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _check_signup_rate(request: Request) -> None:
+    """At most N new accounts per hour from one address, so nobody can script thousands of accounts."""
+    recent = _signups[request.client.host if request.client else "-"]
+    while recent and recent[0] < time.monotonic() - 3600:
+        recent.popleft()
+    if len(recent) >= settings.signups_per_hour:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many new accounts from this network. Please try again later.")
+    recent.append(time.monotonic())
+
+
 @router.post("/signup", response_model=TokenOut, status_code=201)
-def signup(body: SignupIn, db: DB):
+def signup(body: SignupIn, request: Request, db: DB):
+    _check_signup_rate(request)
     if db.scalar(select(User).where(User.email == body.email.lower())):
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
     user = User(email=body.email.lower(), password_hash=hash_secret(body.password), full_name=body.full_name)
@@ -61,11 +78,67 @@ def signup(body: SignupIn, db: DB):
 def login(body: LoginIn, request: Request, db: DB):
     key = _throttle_key(request, body.email)
     _check_throttle(key)
+    # An address can be faked, so also cap guesses against one account from anywhere.
+    account = f"account|{body.email.lower()}"
+    _check_throttle(account, 4 * MAX_FAILURES)
     user = db.scalar(select(User).where(User.email == body.email.lower()))
     if user is None or not verify_secret(body.password, user.password_hash):
         _failures[key].append(time.monotonic())
+        _failures[account].append(time.monotonic())
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
     _failures.pop(key, None)
+    _failures.pop(account, None)
+    return user_token(user)
+
+
+# ---------------------------------------------------------------- forgot password
+
+RESET_MINUTES = 60
+_resets: dict[str, deque[float]] = defaultdict(deque)
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@router.post("/forgot-password")
+def forgot_password(body: ForgotPasswordIn, request: Request, background: BackgroundTasks, db: DB):
+    """Emails a one-hour reset link. Always answers the same way, so nobody can test which emails have accounts."""
+    recent = _resets[request.client.host if request.client else "-"]
+    while recent and recent[0] < time.monotonic() - 3600:
+        recent.popleft()
+    if len(recent) >= 5:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many reset requests. Please try again later.")
+    recent.append(time.monotonic())
+
+    user = db.scalar(select(User).where(User.email == body.email.lower()))
+    if user:
+        token = secrets.token_urlsafe(32)
+        user.reset_token_hash = _token_hash(token)
+        user.reset_expires = datetime.now(timezone.utc) + timedelta(minutes=RESET_MINUTES)
+        db.commit()
+        link = f"{settings.public_url.rstrip('/')}/reset-password?token={token}"
+        background.add_task(
+            mail.send,
+            user.email,
+            "Reset your Lifelong password",
+            f"Hi {user.full_name},\n\nSomeone (hopefully you) asked to reset your Lifelong password. "
+            f"Open this link within {RESET_MINUTES} minutes to choose a new one:\n\n{link}\n\n"
+            "If it wasn't you, ignore this email: your password stays the same.",
+        )
+    return {"ok": True}
+
+
+@router.post("/reset-password", response_model=TokenOut)
+def reset_password(body: ResetPasswordIn, db: DB):
+    user = db.scalar(select(User).where(User.reset_token_hash == _token_hash(body.token)))
+    expires = user.reset_expires if user else None
+    if user is None or expires is None or expires < datetime.now(timezone.utc):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This reset link has expired or was already used. Please ask for a new one.")
+    user.password_hash = hash_secret(body.new_password)
+    user.reset_token_hash = user.reset_expires = None
+    user.token_version += 1  # signs out every other device, including whoever might have known the old password
+    db.commit()
     return user_token(user)
 
 

@@ -23,6 +23,7 @@ import { Badge, Button, Card, cx, EmptyState, Field, Input, Modal, Skeleton } fr
 import { firstName, isoToday, shortDate, slotLabel } from "../../lib/format";
 import { useDebounced } from "../../lib/useDebounced";
 import { canEdit, TodaysDoses, usePerson } from "./Person";
+import { ask } from "../../components/app/ask";
 
 // ---------------------------------------------------------------- shared bits
 
@@ -309,7 +310,7 @@ function MedCard({ m, editable, onEdit }: { m: Medication; editable: boolean; on
               <button
                 aria-label={`Stop ${m.name}`}
                 title="Stop this medicine"
-                onClick={() => confirm(`Stop ${m.name}? It moves to past medicines.`) && stop.mutate(m.id, { onSuccess: () => toast(`${m.name} stopped`) })}
+                onClick={async () => (await ask(`Stop ${m.name}? It moves to past medicines.`)) && stop.mutate(m.id, { onSuccess: () => toast(`${m.name} stopped`) })}
                 className="grid h-8 w-8 place-items-center rounded-full text-apricot hover:bg-apricot/10"
               >
                 <Square size={13} />
@@ -416,7 +417,7 @@ export default function MedicinesPage() {
                         <span className="flex-1">{m.name} {m.dose && <span className="text-white/40">· {m.dose}</span>}</span>
                         <span className="text-[12.5px] text-white/40">{shortDate(m.start_on)}{m.end_on && ` → ${shortDate(m.end_on)}`}</span>
                         {editable && (
-                          <button aria-label={`Delete ${m.name}`} onClick={() => confirm(`Delete ${m.name} and its dose history?`) && delMed.mutate(m.id)} className="text-rose/70 hover:text-rose">
+                          <button aria-label={`Delete ${m.name}`} onClick={async () => (await ask(`Delete ${m.name} and its dose history?`)) && delMed.mutate(m.id)} className="text-rose/70 hover:text-rose">
                             <Trash2 size={14} />
                           </button>
                         )}
@@ -451,7 +452,7 @@ export default function MedicinesPage() {
                         <div className="text-[12.5px] text-white/45">{shortDate(rx.prescribed_on)}{rx.doctor_name && ` · ${rx.doctor_name}`}</div>
                       </div>
                       {editable && (
-                        <button aria-label="Delete prescription" onClick={() => confirm("Delete this prescription? Its medicines stay in the list.") && delRx.mutate(rx.id)} className="text-white/35 hover:text-rose">
+                        <button aria-label="Delete prescription" onClick={async () => (await ask("Delete this prescription? Its medicines stay in the list.")) && delRx.mutate(rx.id)} className="text-white/35 hover:text-rose">
                           <Trash2 size={14} />
                         </button>
                       )}

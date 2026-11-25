@@ -1,7 +1,5 @@
 """Permanent deletion of a person's data."""
 
-import shutil
-
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
@@ -17,10 +15,10 @@ def erase_private_data(db: Session, profile: Profile) -> None:
 
 
 def erase_profile(db: Session, profile: Profile) -> None:
-    """Everything: rows cascade via foreign keys; uploaded files are removed from disk."""
+    """Everything: rows cascade via foreign keys; uploaded files on disk are removed."""
     profile_id = profile.id
     db.execute(delete(Notification).where(Notification.profile_id == profile_id))
     db.execute(delete(AuditLog).where(AuditLog.profile_id == profile_id))
     db.delete(profile)
     db.flush()
-    shutil.rmtree(storage.profile_dir(profile_id), ignore_errors=True)
+    storage.delete_profile_files(profile_id)

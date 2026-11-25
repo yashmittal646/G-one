@@ -6,7 +6,7 @@ import { ApiError } from "../../api/client";
 import { useMe } from "../../api/queries";
 import { useChangePassword, useDeleteAccount, useLogoutEverywhere, useServerInfo, useStartOwnProfile, useUpdateMe } from "../../api/queries6";
 import { AccentCard, SectionTitle } from "../../components/app/fancy";
-import { Button, Field, Input, Modal, PageHeader, Segmented, Skeleton } from "../../components/app/ui";
+import { Button, Field, Input, Modal, PageHeader, PasswordInput, Segmented, Skeleton } from "../../components/app/ui";
 import { useAuthActions } from "../../lib/auth";
 import { isoToday } from "../../lib/format";
 
@@ -87,12 +87,12 @@ function PasswordSection() {
     <AccentCard index={2} className="p-6 sm:p-7">
       <SectionTitle icon={<KeyRound size={16} />} title="Password" />
       <form onSubmit={submit} className="space-y-4">
-        <Field label="Current password" htmlFor="p-cur"><Input id="p-cur" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
+        <Field label="Current password" htmlFor="p-cur"><PasswordInput id="p-cur" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
         <Field label="New password" htmlFor="p-new" hint="At least 8 characters. This is also the password for leaving kid mode.">
-          <Input id="p-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <PasswordInput id="p-new" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
         </Field>
         <Field label="New password again" htmlFor="p-again" error={mismatch ? "The two passwords don't match" : undefined}>
-          <Input id="p-again" type="password" autoComplete="new-password" value={again} invalid={mismatch} onChange={(e) => setAgain(e.target.value)} />
+          <PasswordInput id="p-again" autoComplete="new-password" value={again} invalid={mismatch} onChange={(e) => setAgain(e.target.value)} />
         </Field>
         {change.isError && <p role="alert" className="text-[13.5px] text-rose">{errorText(change.error)}</p>}
         <Button type="submit" disabled={!current || next.length < 8 || next !== again} loading={change.isPending}>Change password</Button>
@@ -153,7 +153,7 @@ function DeleteSection() {
       <Modal open={open} onClose={() => setOpen(false)} title="Delete your account?">
         <div className="space-y-5">
           <p className="text-[14px] text-white/60">This can't be undone. Download your record from your profile's Settings tab first if you want a copy.</p>
-          <Field label="Your password" htmlFor="d-pw"><Input id="d-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+          <Field label="Your password" htmlFor="d-pw"><PasswordInput id="d-pw" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
           {del.isError && <p role="alert" className="text-[13.5px] text-rose">{errorText(del.error)}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>

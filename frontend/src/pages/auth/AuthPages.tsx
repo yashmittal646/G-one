@@ -2,17 +2,17 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, KeyRound } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { api, ApiError, call } from "../../api/client";
-import { Button, Field, Input, Segmented } from "../../components/app/ui";
+import { Button, Field, Input, PasswordInput, Segmented } from "../../components/app/ui";
 import { useAuthActions } from "../../lib/auth";
 import { tidyName } from "../../lib/theme";
 import { AuthLayout } from "./AuthLayout";
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const today = () => new Date().toISOString().slice(0, 10);
 
-function FormError({ message }: { message: string | null }) {
+export function FormError({ message }: { message: string | null }) {
   return (
     <AnimatePresence>
       {message && (
@@ -36,7 +36,7 @@ type LoginForm = { email: string; password: string };
 
 export function LoginPage() {
   const { signIn } = useAuthActions();
-  const navigate = useNavigate();
+  const interrupted = !!(useLocation().state as { from?: string } | null)?.from;
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState } = useForm<LoginForm>();
 
@@ -44,8 +44,7 @@ export function LoginPage() {
     setError(null);
     try {
       const { access_token } = await call(api.POST("/auth/login", { body: values }));
-      signIn(access_token);
-      navigate("/app", { replace: true });
+      signIn(access_token); // GuestOnly then sends them to where they were going
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e));
     }
@@ -54,7 +53,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Log in to your family's health space."
+      subtitle={interrupted ? "Please log in to continue where you left off." : "Log in to your family's health space."}
       footer={
         <>
           New here? <Link to="/signup" className="text-white underline-offset-4 hover:underline">Create an account</Link>
@@ -70,9 +69,12 @@ export function LoginPage() {
             {...register("email", { required: "Enter your email", pattern: { value: EMAIL, message: "That doesn't look like an email" } })} />
         </Field>
         <Field label="Password" htmlFor="password" error={formState.errors.password?.message}>
-          <Input id="password" type="password" autoComplete="current-password" invalid={!!formState.errors.password}
+          <PasswordInput id="password" autoComplete="current-password" invalid={!!formState.errors.password}
             {...register("password", { required: "Enter your password" })} />
         </Field>
+        <div className="-mt-2 text-right">
+          <Link to="/forgot-password" className="text-[13.5px] text-white/50 underline-offset-4 hover:text-white hover:underline">Forgot password?</Link>
+        </div>
         <FormError message={error} />
         <Button type="submit" size="lg" className="w-full" loading={formState.isSubmitting}>
           Log in <ArrowRight size={17} />
@@ -124,7 +126,7 @@ export function SignupPage() {
             {...register("email", { required: "Enter your email", pattern: { value: EMAIL, message: "That doesn't look like an email" } })} />
         </Field>
         <Field label="Password" htmlFor="password" error={formState.errors.password?.message} hint="At least 8 characters">
-          <Input id="password" type="password" autoComplete="new-password" invalid={!!formState.errors.password}
+          <PasswordInput id="password" autoComplete="new-password" invalid={!!formState.errors.password}
             {...register("password", { required: "Choose a password", minLength: { value: 8, message: "At least 8 characters" } })} />
         </Field>
 
@@ -200,7 +202,7 @@ export function ClaimPage() {
             {...register("email", { required: "Enter your email", pattern: { value: EMAIL, message: "That doesn't look like an email" } })} />
         </Field>
         <Field label="Choose a password" htmlFor="password" error={formState.errors.password?.message} hint="At least 8 characters. Don't share it, even with family.">
-          <Input id="password" type="password" autoComplete="new-password" invalid={!!formState.errors.password}
+          <PasswordInput id="password" autoComplete="new-password" invalid={!!formState.errors.password}
             {...register("password", { required: "Choose a password", minLength: { value: 8, message: "At least 8 characters" } })} />
         </Field>
         <FormError message={error} />

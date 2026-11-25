@@ -51,6 +51,15 @@ class OwnProfileIn(BaseModel):
     blood_group: str | None = Field(default=None, pattern="^(A|B|AB|O)[+-]$")
 
 
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
+
+
 class MeUpdate(BaseModel):
     full_name: str = Field(min_length=1, max_length=120)
 
@@ -113,6 +122,7 @@ class ProfileOut(ORM):
     interests: list[str] = []
     dislikes: list[str] = []
     kid_color: str | None = None
+    voice_input: bool = False
     age: int
     role: str  # caller's role on this profile
     window: str  # "child" | "adult" - which UI to render
@@ -339,6 +349,7 @@ class PreferencesIn(BaseModel):
     interests: list[str] | None = Field(default=None, max_length=5)
     dislikes: list[str] | None = Field(default=None, max_length=12)
     kid_color: str | None = Field(default=None, max_length=20)
+    voice_input: bool | None = None  # guardians only
 
 
 class WordCard(BaseModel):

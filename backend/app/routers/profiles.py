@@ -41,6 +41,7 @@ def to_out(profile: Profile, role: Role) -> ProfileOut:
         interests=profile.interests or [],
         dislikes=profile.dislikes or [],
         kid_color=profile.kid_color,
+        voice_input=profile.voice_input,
         age=age_on(profile.dob),
         role=role.value,
         window="child" if is_minor(profile) else "adult",

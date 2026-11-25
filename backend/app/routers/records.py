@@ -2,9 +2,10 @@
 
 from datetime import date
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlalchemy import select
 
 from app.ai.extraction import extract_labs, extract_prescription
@@ -33,6 +34,24 @@ router = APIRouter(prefix="/profiles/{profile_id}", tags=["records"])
 settings = get_settings()
 
 ALLOWED_TYPES = {"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+
+
+def _looks_like(content_type: str, data: bytes) -> bool:
+    """Check the file's first bytes: the browser's word for what it is isn't proof."""
+    if content_type == "application/pdf":
+        return b"%PDF-" in data[:1024]
+    if content_type == "image/jpeg":
+        return data.startswith(b"\xff\xd8\xff")
+    if content_type == "image/png":
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+
+
+def _file(key: str) -> bytes:
+    try:
+        return storage.load(key)
+    except storage.FileMissing:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "This file is no longer available. Please upload it again.")
 
 
 # ---------------------------------------------------------------- illnesses, allergies, conditions...
@@ -89,9 +108,11 @@ async def upload_document(
     require(db, actor, profile_id, "records:write")
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Upload a PDF, JPG, PNG or WEBP")
-    data = await file.read()
+    data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
     if len(data) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"Max {settings.max_upload_mb} MB")
+    if not _looks_like(file.content_type, data):
+        raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "That file is damaged or isn't a real PDF, JPG, PNG or WEBP")
 
     doc = Document(
         profile_id=profile_id,
@@ -121,16 +142,20 @@ def list_documents(profile_id: str, db: DB, actor: CurrentActor, kind: DocumentK
 def download_document(profile_id: str, document_id: str, db: DB, actor: CurrentActor):
     require(db, actor, profile_id, "records:read")
     doc = get_owned(db, Document, profile_id, document_id)
-    return FileResponse(storage.path_of(doc.storage_key), media_type=doc.content_type, filename=doc.filename)
+    return Response(
+        _file(doc.storage_key),
+        media_type=doc.content_type,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(doc.filename, safe='')}"},
+    )
 
 
 @router.delete("/documents/{document_id}", status_code=204)
 def delete_document(profile_id: str, document_id: str, db: DB, actor: CurrentActor):
     require(db, actor, profile_id, "records:write")
     doc = get_owned(db, Document, profile_id, document_id)
-    storage.path_of(doc.storage_key).unlink(missing_ok=True)
     db.delete(doc)
     db.commit()
+    storage.delete(doc.storage_key)
 
 
 @router.post("/documents/{document_id}/extract")
@@ -142,7 +167,7 @@ async def extract_document(profile_id: str, document_id: str, db: DB, actor: Cur
     """
     require(db, actor, profile_id, "records:write")
     doc = get_owned(db, Document, profile_id, document_id)
-    data = storage.load(doc.storage_key)
+    data = _file(doc.storage_key)
     try:
         if doc.kind == DocumentKind.prescription:
             draft = await extract_prescription(doc.content_type, data)

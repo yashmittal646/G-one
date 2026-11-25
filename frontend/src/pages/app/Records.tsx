@@ -9,6 +9,7 @@ import { useAddFamilyHistory, useDeleteFamilyHistory, useFamilyConditions, useFa
 import { Badge, Button, Card, cx, EmptyState, Field, Input, Modal, Select, Skeleton } from "../../components/app/ui";
 import { firstName, isoToday, shortDate } from "../../lib/format";
 import { canEdit, usePerson } from "./Person";
+import { ask } from "../../components/app/ask";
 
 type Rec = Schemas["RecordOut"];
 
@@ -170,7 +171,7 @@ export default function RecordsPage() {
                                 </button>
                                 <button
                                   aria-label={`Delete ${r.title}`}
-                                  onClick={() => confirm(`Delete "${r.title}"?`) && del.mutate(r.id, { onSuccess: () => toast("Record deleted") })}
+                                  onClick={async () => (await ask(`Delete "${r.title}"?`)) && del.mutate(r.id, { onSuccess: () => toast("Record deleted") })}
                                   className="grid h-8 w-8 place-items-center rounded-full text-rose/80 hover:bg-rose/10"
                                 >
                                   <Trash2 size={14} />

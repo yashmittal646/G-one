@@ -9,6 +9,7 @@ import {
   KeyRound,
   Link2,
   Lock,
+  Mic,
   Phone,
   Plus,
   Printer,
@@ -40,10 +41,12 @@ import {
   useShare,
   useShares,
 } from "../../api/queries6";
+import { useSetPreferences } from "../../api/queries5";
 import { AccentCard, CardEmpty, SectionTitle } from "../../components/app/fancy";
 import { Badge, Button, cx, EmptyState, Field, Input, Modal, Select, Skeleton } from "../../components/app/ui";
 import { firstName } from "../../lib/format";
 import { canEdit, usePerson } from "./Person";
+import { ask } from "../../components/app/ask";
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : String(e));
 
@@ -219,8 +222,8 @@ function GuardiansSection({ p, index }: { p: Profile; index: number }) {
               </span>
               {isGuardian && list.length > 1 && (
                 <button aria-label={`Remove ${g.full_name}`} disabled={remove.isPending}
-                  onClick={() => {
-                    if (!confirm(g.user_id === me.data?.id ? `Leave ${firstName(p.display_name)}'s profile? You'll lose access.` : `Remove ${g.full_name} as a guardian?`)) return;
+                  onClick={async () => {
+                    if (!(await ask(g.user_id === me.data?.id ? `Leave ${firstName(p.display_name)}'s profile? You'll lose access.` : `Remove ${g.full_name} as a guardian?`))) return;
                     remove.mutate(g.user_id, { onSuccess: () => toast.success("Removed"), onError: (e) => toast.error(errorText(e)) });
                   }}
                   className="grid h-8 w-8 place-items-center rounded-full text-white/35 hover:bg-white/10 hover:text-rose"><Trash2 size={14} /></button>
@@ -254,6 +257,8 @@ function GuardiansSection({ p, index }: { p: Profile; index: number }) {
 function ChildPrivacySection({ p, index }: { p: Profile; index: number }) {
   const name = firstName(p.display_name);
   const ownLogin = p.has_own_login;
+  const prefs = useSetPreferences(p.id);
+  const speaks = p.age >= 3 && p.age <= 8; // the ages whose buddy has a talk button
   return (
     <AccentCard index={index} className="p-6 sm:p-7">
       <SectionTitle icon={<ShieldCheck size={16} />} title={`${name}'s privacy`} />
@@ -267,6 +272,19 @@ function ChildPrivacySection({ p, index }: { p: Profile; index: number }) {
           <p className="mt-1.5 text-[13.5px] leading-relaxed text-white/50">Their chats with their buddy, moods and period dates (unless they choose to share), and quiz answers.</p>
         </div>
       </div>
+      {speaks && p.role === "guardian" && (
+        <button role="switch" aria-checked={p.voice_input} disabled={prefs.isPending} onClick={() => prefs.mutate({ voice_input: !p.voice_input }, { onError: (e) => toast.error(errorText(e)) })}
+          className="mt-3 flex w-full items-center gap-4 rounded-2xl border hairline p-4 text-left transition-colors hover:bg-white/[0.03]">
+          <Mic size={16} className="shrink-0 text-white/40" />
+          <span className="flex-1">
+            <span className="block text-[14px] font-medium">Let {name} talk to their buddy</span>
+            <span className="mt-0.5 block text-[12.5px] leading-relaxed text-white/45">Uses the browser's speech service. In Chrome, what {name} says is sent to Google to turn into text.</span>
+          </span>
+          <span className={cx("relative h-6 w-11 shrink-0 rounded-full transition-colors", p.voice_input ? "bg-teal" : "bg-white/15")}>
+            <span className={cx("absolute top-1 h-4 w-4 rounded-full bg-white transition-all", p.voice_input ? "left-6" : "left-1")} />
+          </span>
+        </button>
+      )}
       <ul className="mt-4 space-y-2.5 text-[13.5px] text-white/55">
         <li className="flex gap-2.5"><Lock size={14} className="mt-0.5 shrink-0 text-white/35" /> If a chat raises a safety worry, {name} is shown helplines. You aren't told what they said.</li>
         <li className="flex gap-2.5"><KeyRound size={14} className="mt-0.5 shrink-0 text-white/35" />
@@ -311,7 +329,7 @@ function SharingSection({ p, index }: { p: Profile; index: number }) {
               </span>
               <Badge>{s.scopes.includes("records:write") ? "view & add" : "view"}</Badge>
               <button aria-label={`Stop sharing with ${s.full_name}`} disabled={revoke.isPending}
-                onClick={() => confirm(`Stop sharing with ${s.full_name}?`) && revoke.mutate(s.user_id, { onSuccess: () => toast.success("Access removed") })}
+                onClick={async () => (await ask(`Stop sharing with ${s.full_name}?`)) && revoke.mutate(s.user_id, { onSuccess: () => toast.success("Access removed") })}
                 className="grid h-8 w-8 place-items-center rounded-full text-white/35 hover:bg-white/10 hover:text-rose"><Trash2 size={14} /></button>
             </Row>
           ))}

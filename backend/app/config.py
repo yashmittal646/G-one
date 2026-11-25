@@ -4,17 +4,37 @@ from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_SECRET = "change-me-in-.env"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BASE_DIR / ".env", extra="ignore")
 
     app_name: str = "Lifelong Health Companion"
+    # "production" turns on the safety checks in check_production().
+    environment: str = "development"
+    # Where people open the site, e.g. https://lifelong.example.com. Used in password-reset emails.
+    public_url: str = "http://localhost:5173"
+    # Other web addresses allowed to call the API (comma separated). Not needed when the API serves the site itself.
+    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+
     database_url: str = f"sqlite:///{(BASE_DIR / 'data' / 'app.db').as_posix()}"
     storage_dir: Path = BASE_DIR / "data" / "uploads"
     max_upload_mb: int = 15
+    # Where uploaded reports go: "database", "local" (storage_dir), or "auto" = database unless it's SQLite.
+    file_storage: str = "auto"
+    # Folder with the built web app (app.server). Empty = ../frontend/dist.
+    web_dir: str = ""
 
-    jwt_secret: str = "change-me-in-.env"
+    # Optional email over any SMTP server (e.g. Brevo's free plan, or a Gmail app password). Without it,
+    # password-reset links are written to the server log so they still work while testing.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    mail_from: str = "Lifelong <no-reply@localhost>"
+
+    jwt_secret: str = DEFAULT_SECRET
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 60 * 24 * 7
     child_session_minutes: int = 60 * 3
@@ -31,6 +51,27 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-5"
 
     run_scheduler: bool = True
+    signups_per_hour: int = 10  # per network address
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.lower() == "production"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
+
+
+def check_production(settings: Settings) -> None:
+    """Refuse to start a public server with settings that would put families' data at risk."""
+    if not settings.is_production:
+        return
+    if settings.jwt_secret == DEFAULT_SECRET or len(settings.jwt_secret) < 32:
+        raise RuntimeError("Set JWT_SECRET to a long random value (32+ characters) before running in production.")
+    if settings.database_url.startswith("sqlite"):
+        raise RuntimeError("Use a hosted database (DATABASE_URL) in production: a local SQLite file is lost on redeploy.")
+    if not settings.public_url.startswith("https://"):
+        raise RuntimeError("Set PUBLIC_URL to the site's https:// address in production.")
 
 
 @lru_cache

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { Loader2, X } from "lucide-react";
+import { Eye, EyeOff, Loader2, X } from "lucide-react";
 import {
   type ButtonHTMLAttributes,
   forwardRef,
@@ -8,6 +8,8 @@ import {
   type SelectHTMLAttributes,
   useEffect,
   useId,
+  useRef,
+  useState,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -77,6 +79,23 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   ref,
 ) {
   return <input ref={ref} className={cx(inputBase, invalid ? "border-rose/60" : "hairline", "[color-scheme:dark]", className)} {...rest} />;
+});
+
+/** Password field with a show/hide button (people mistype on phones). */
+export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { invalid?: boolean }>(function PasswordInput(
+  { className, ...rest },
+  ref,
+) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <Input ref={ref} type={shown ? "text" : "password"} className={cx("pr-12", className)} {...rest} />
+      <button type="button" onClick={() => setShown((s) => !s)} aria-label={shown ? "Hide password" : "Show password"} aria-pressed={shown}
+        className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-white/45 hover:bg-white/10 hover:text-white">
+        {shown ? <EyeOff size={17} /> : <Eye size={17} />}
+      </button>
+    </div>
+  );
 });
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }>(function Select(
@@ -187,17 +206,44 @@ export function PageHeader({ title, subtitle, action }: { title: ReactNode; subt
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const titleId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+
+  // Keyboard and screen-reader friendly: focus moves into the dialog, Tab stays inside it, Escape closes it,
+  // and focus goes back to whatever opened it.
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const opener = document.activeElement as HTMLElement | null;
+    const focusables = () =>
+      [...(panel.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])') ?? [])];
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return close.current();
+      if (e.key !== "Tab") return;
+      const f = focusables();
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) {
+        e.preventDefault();
+        f[f.length - 1].focus();
+      } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) {
+        e.preventDefault();
+        f[0].focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
+    const raf = requestAnimationFrame(() => {
+      if (panel.current?.contains(document.activeElement)) return; // an autoFocus field already took it
+      (panel.current?.querySelector<HTMLElement>("input,select,textarea") ?? focusables()[0])?.focus();
+    });
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
+      cancelAnimationFrame(raf);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      opener?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return createPortal(
     <AnimatePresence>
@@ -205,6 +251,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
         <motion.div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
           <motion.div
+            ref={panel}
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}

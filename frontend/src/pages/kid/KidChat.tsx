@@ -46,6 +46,7 @@ export default function KidChat() {
   const end = useRef<HTMLDivElement>(null);
   const busy = !!pending && !pending.failed && !pending.stopped;
   const listen = useListen((heard) => send(heard));
+  const canTalk = listen.supported && p.voice_input; // a grown-up turned it on
 
   useEffect(() => {
     if (cid && cid === created.current) return;
@@ -152,7 +153,7 @@ export default function KidChat() {
             <div className="k-card mx-auto grid h-24 w-24 place-items-center text-[54px]">{mascot.emoji}</div>
             <div className="mt-5"><KTitle>{calm ? "What's on your mind?" : `Hi! I'm ${mascot.name}.`}</KTitle></div>
             <p className="k-muted mx-auto mt-2 max-w-sm text-[15.5px] font-semibold">
-              {calm ? "Ask anything about your body, health or feelings. It stays private." : tapOnly ? "Tap a question, or press the big button and talk to me!" : "Ask me anything about your body, feelings or staying healthy!"}
+              {calm ? "Ask anything about your body, health or feelings. It stays private." : tapOnly ? (canTalk ? "Tap a question, or press the big button and talk to me!" : "Tap a question and I'll answer!") : "Ask me anything about your body, feelings or staying healthy!"}
             </p>
             <div className={cx("mt-6 grid gap-3", !tapOnly && "sm:grid-cols-2")}>
               {starters(kid).map((s) => (
@@ -191,7 +192,7 @@ export default function KidChat() {
       <div className="sticky bottom-24 pt-2">
         {listen.listening && <p className="k-card mb-2 px-4 py-2.5 text-center text-[15px] font-bold">{listen.heard || "Listening…"}</p>}
         {tapOnly ? (
-          listen.supported && (
+          canTalk && (
             <button onClick={listen.listening ? listen.stop : listen.start} disabled={busy}
               className={cx("k-btn mx-auto flex h-16 w-full max-w-xs items-center justify-center gap-2 rounded-full text-[18px] font-extrabold disabled:opacity-40", listen.listening && "animate-pulse")}>
               <Mic size={22} /> {listen.listening ? "I'm listening…" : "Talk to me"}
@@ -201,7 +202,7 @@ export default function KidChat() {
           <div className="k-card flex items-end gap-2 rounded-[26px] p-2 pl-4">
             <textarea rows={1} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} placeholder={`Ask ${mascot.name}…`} aria-label="Message"
               className="max-h-36 flex-1 resize-none bg-transparent py-2.5 text-[16px] font-semibold leading-relaxed outline-none placeholder:text-[var(--k-faint)]" />
-            {stage.mic && listen.supported && !busy && (
+            {stage.mic && canTalk && !busy && (
               <button onClick={listen.listening ? listen.stop : listen.start} aria-label={listen.listening ? "Stop listening" : "Talk instead"}
                 className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-full", listen.listening ? "k-accent-bg animate-pulse" : "k-soft")}>
                 <Mic size={19} />

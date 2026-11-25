@@ -67,6 +67,7 @@ export async function streamReply(cid: string, message: string, onText: (t: stri
     if ((e as Error).name === "AbortError") throw e;
     throw new ApiError("Can't reach the server. Is the backend running?", 0);
   }
+  if (res.status === 401) tokenStore.clear();
   if (!res.ok || !res.body) {
     const detail = await res.json().catch(() => null);
     throw new ApiError(typeof detail?.detail === "string" ? detail.detail : "The assistant couldn't answer. Please try again.", res.status);

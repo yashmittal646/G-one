@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /app
+Disallow: /kid
+Disallow: /api
+Disallow: /emergency
+Disallow: /reset-password

@@ -32,7 +32,7 @@ import {
   UserRoundCog,
   X,
 } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, Suspense, useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from "react-router";
 import { toast } from "sonner";
@@ -239,7 +239,9 @@ export function PersonLayout() {
       </nav>
 
       <div className="mt-8">
-        <Outlet context={p} />
+        <Suspense fallback={<Skeleton className="h-96 rounded-[24px]" />}>
+          <Outlet context={p} />
+        </Suspense>
       </div>
     </div>
   );

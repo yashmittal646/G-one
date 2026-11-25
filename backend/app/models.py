@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime, timezone
 from enum import StrEnum
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, String, Text, TypeDecorator, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, LargeBinary, String, Text, TypeDecorator, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -64,6 +64,9 @@ class User(TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(120))
     # Bumped on password change / "log out everywhere" to invalidate old tokens.
     token_version: Mapped[int] = mapped_column(default=0)
+    # "Forgot password": only a SHA-256 of the emailed token is kept, valid for an hour, used once.
+    reset_token_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    reset_expires: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class Profile(TimestampMixin, Base):
@@ -82,6 +85,8 @@ class Profile(TimestampMixin, Base):
     interests: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
     dislikes: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
     kid_color: Mapped[str | None] = mapped_column(String(20))
+    # Talking to the buddy uses the browser's speech service (Chrome sends audio to Google): a guardian opts in.
+    voice_input: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     owner_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), unique=True)
     # [{"name": "Mum", "phone": "+91...", "relation": "mother"}]
     emergency_contacts: Mapped[list[dict]] = mapped_column(JSON, default=list)
@@ -392,6 +397,16 @@ class ModuleProgress(TimestampMixin, Base):
     module_id: Mapped[str] = mapped_column(ForeignKey("content_modules.id", ondelete="CASCADE"))
     status: Mapped[str] = mapped_column(String(20), default="started")  # started|completed
     score: Mapped[int | None]
+
+
+class FileBlob(Base):
+    """An uploaded file's bytes, when files are kept in the database (see services/storage.py)."""
+
+    __tablename__ = "file_blobs"
+
+    key: Mapped[str] = mapped_column(String(120), primary_key=True)
+    profile_id: Mapped[str] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
 
 
 class WordLearned(TimestampMixin, Base):

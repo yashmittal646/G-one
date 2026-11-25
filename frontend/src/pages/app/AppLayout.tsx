@@ -1,11 +1,11 @@
 import { motion } from "motion/react";
 import { Home, LogOut, Plus, Settings, UserRound, Users } from "lucide-react";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, Suspense, useContext, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useMe, useProfiles } from "../../api/queries";
 import { LogoMark } from "../../components/Logo";
 import { Avatar, cx, Skeleton } from "../../components/app/ui";
-import { useAuthActions, useSession } from "../../lib/auth";
+import { returnTo, useAuthActions, useSession } from "../../lib/auth";
 import { firstName } from "../../lib/format";
 import { ShaderBackground } from "../../components/ShaderBackground";
 import { AddMemberModal } from "./AddMember";
@@ -33,7 +33,7 @@ export function AppLayout() {
   const profiles = useProfiles();
   const [adding, setAdding] = useState(false);
 
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (!session) return <Navigate to="/login" replace state={returnTo(location.pathname)} />;
   if (session.kind === "child") return <Navigate to="/kid" replace />;
 
   const list = profiles.data ?? [];
@@ -126,7 +126,9 @@ export function AppLayout() {
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="mx-auto w-full max-w-6xl px-5 pb-32 pt-8 sm:px-8 lg:pb-16 lg:pt-12"
           >
-            <Outlet />
+            <Suspense fallback={<Skeleton className="h-96 rounded-[24px]" />}>
+              <Outlet />
+            </Suspense>
           </motion.main>
         </div>
       </div>

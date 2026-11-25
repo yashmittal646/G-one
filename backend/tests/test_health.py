@@ -13,7 +13,7 @@ def test_report_upload_extract_confirm_and_graph(client, fake_ai):
         f"/profiles/{kid}/documents",
         headers=h(parent),
         data={"kind": "report", "title": "CBC Jan"},
-        files={"file": ("cbc.png", b"\x89PNG fake", "image/png")},
+        files={"file": ("cbc.png", b"\x89PNG\r\n\x1a\n fake", "image/png")},
     )
     assert r.status_code == 201, r.text
     doc_id = r.json()["id"]
@@ -36,7 +36,7 @@ def test_report_upload_extract_confirm_and_graph(client, fake_ai):
     assert [p["flag"] for p in series["points"]] == ["low", None]
 
     file = client.get(f"/profiles/{kid}/documents/{doc_id}/file", headers=h(parent))
-    assert file.content == b"\x89PNG fake"
+    assert file.content == b"\x89PNG\r\n\x1a\n fake"
 
 
 def test_upload_rejects_unknown_types(client):

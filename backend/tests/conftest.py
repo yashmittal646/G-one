@@ -9,6 +9,7 @@ _tmp = Path(tempfile.mkdtemp())
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{(_tmp / 'test.db').as_posix()}"
 os.environ["STORAGE_DIR"] = str(_tmp / "uploads")
 os.environ["RUN_SCHEDULER"] = "false"
+os.environ["SIGNUPS_PER_HOUR"] = "100000"  # tests create hundreds of accounts
 os.environ["JWT_SECRET"] = "test-secret-that-is-at-least-32-bytes-long"
 
 import pytest  # noqa: E402

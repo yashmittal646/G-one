@@ -174,3 +174,55 @@ def test_settings_endpoints(client):
     assert client.get(f"/profiles/{own}/emergency-link", headers=h(adult)).json()["path"] == f"/emergency/{token}"
     client.delete(f"/profiles/{own}/emergency-link", headers=h(adult))
     assert client.get(f"/profiles/{own}/emergency-link", headers=h(adult)).json()["token"] is None
+
+
+def test_production_safety_checks_and_headers(client):
+    import pytest as _pytest
+
+    from app.config import Settings, check_production
+
+    with _pytest.raises(RuntimeError, match="JWT_SECRET"):
+        check_production(Settings(environment="production", jwt_secret="change-me-in-.env", database_url="postgresql://x/y", public_url="https://a.b"))
+    with _pytest.raises(RuntimeError, match="hosted database"):
+        check_production(Settings(environment="production", jwt_secret="x" * 40, public_url="https://a.b"))
+    check_production(Settings(environment="production", jwt_secret="x" * 40, database_url="postgresql://x/y", public_url="https://a.b"))
+
+    r = client.get("/health/ready")
+    assert r.status_code == 200
+    r = client.get("/auth/me")
+    assert r.headers["X-Content-Type-Options"] == "nosniff" and r.headers["Cache-Control"] == "no-store"
+
+
+def test_signup_is_rate_limited(client, monkeypatch):
+    from app.routers import auth as auth_router
+
+    monkeypatch.setattr(auth_router.settings, "signups_per_hour", 2)
+    auth_router._signups.clear()
+    codes = [client.post("/auth/signup", json={"email": f"rate{i}@example.com", "password": "password123", "full_name": "R"}).status_code for i in range(3)]
+    assert codes == [201, 201, 429]
+    auth_router._signups.clear()
+
+
+def test_forgot_and_reset_password(client, monkeypatch):
+    from app.routers import auth as auth_router
+
+    sent = []
+    monkeypatch.setattr(auth_router.mail, "send", lambda to, subject, body: sent.append((to, body)))
+    user = signup(client)
+    other_device = h(user)
+
+    # Unknown emails get the same answer, and nothing is sent.
+    assert client.post("/auth/forgot-password", json={"email": "nobody@example.com"}).json() == {"ok": True}
+    assert sent == []
+    assert client.post("/auth/forgot-password", json={"email": user["email"]}).json() == {"ok": True}
+    assert len(sent) == 1 and sent[0][0] == user["email"]
+    token = sent[0][1].split("token=")[1].split()[0]
+
+    assert client.post("/auth/reset-password", json={"token": "x" * 30, "new_password": "brandnew123"}).status_code == 400
+    r = client.post("/auth/reset-password", json={"token": token, "new_password": "brandnew123"})
+    assert r.status_code == 200
+    # Old sessions are signed out; the new password works; the link works only once.
+    assert client.get("/auth/me", headers=other_device).status_code == 401
+    assert client.post("/auth/login", json={"email": user["email"], "password": "brandnew123"}).status_code == 200
+    assert client.post("/auth/reset-password", json={"token": token, "new_password": "another1234"}).status_code == 400
+    auth_router._resets.clear()

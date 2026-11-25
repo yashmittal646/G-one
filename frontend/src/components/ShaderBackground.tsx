@@ -104,6 +104,13 @@ export function ShaderBackground() {
     resize();
     addEventListener("resize", resize);
 
+    // Reading scrollHeight forces a layout, so do it when the page changes size rather than on every frame.
+    let max = 0;
+    const measure = () => { max = document.documentElement.scrollHeight - innerHeight; };
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(document.body);
+    measure();
+
     const mouse = { x: 0.5, y: 0.6, tx: 0.5, ty: 0.6 };
     const onMove = (e: PointerEvent) => {
       mouse.tx = e.clientX / innerWidth;
@@ -117,7 +124,6 @@ export function ShaderBackground() {
     const frame = (now: number) => {
       mouse.x += (mouse.tx - mouse.x) * 0.04;
       mouse.y += (mouse.ty - mouse.y) * 0.04;
-      const max = document.documentElement.scrollHeight - innerHeight;
       gl.uniform2f(uRes, canvas.width, canvas.height);
       gl.uniform1f(uTime, reduced ? 12 : (now - start) / 1000);
       gl.uniform2f(uMouse, mouse.x, mouse.y);
@@ -135,6 +141,7 @@ export function ShaderBackground() {
 
     return () => {
       cancelAnimationFrame(raf);
+      watcher.disconnect();
       removeEventListener("resize", resize);
       removeEventListener("pointermove", onMove);
       document.removeEventListener("visibilitychange", onVisibility);

@@ -31,6 +31,10 @@ def set_preferences(profile_id: str, body: PreferencesIn, db: DB, actor: Current
         if body.mascot not in MASCOTS:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown buddy")
         profile.mascot = body.mascot
+    if body.voice_input is not None:
+        if role is not Role.guardian:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a grown-up can turn talking on")
+        profile.voice_input = body.voice_input
     if body.home_language is not None:
         profile.home_language = body.home_language
     if body.interests is not None:

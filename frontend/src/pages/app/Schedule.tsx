@@ -24,6 +24,7 @@ import { Badge, Button, Card, cx, EmptyState, Field, Input, Modal, Select, Skele
 import { dueLabel, firstName, isoToday, shortDate } from "../../lib/format";
 import { canEdit, KIND_ICON, usePerson } from "./Person";
 import { DateChip, relativeHint } from "../../components/app/fancy";
+import { ask } from "../../components/app/ask";
 
 const KINDS: Schemas["AppointmentKind"][] = ["checkup", "test", "dental", "eye", "specialist", "other"];
 
@@ -149,7 +150,7 @@ function ApptRow({ a, providers, editable, onEdit }: { a: Appointment; providers
             <button aria-label="Skip" title="Skip this one" onClick={() => setStatus("skipped")} className="grid h-9 w-9 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><SkipForward size={15} /></button>
             <button aria-label="Edit" title="Edit" onClick={onEdit} className="grid h-9 w-9 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"><Pencil size={14} /></button>
             {!a.rule_key && (
-              <button aria-label="Delete" title="Delete" onClick={() => confirm(`Delete "${a.title}"?`) && del.mutate(a.id)} className="grid h-9 w-9 place-items-center rounded-full text-rose/70 hover:bg-rose/10"><Trash2 size={14} /></button>
+              <button aria-label="Delete" title="Delete" onClick={async () => (await ask(`Delete "${a.title}"?`)) && del.mutate(a.id)} className="grid h-9 w-9 place-items-center rounded-full text-rose/70 hover:bg-rose/10"><Trash2 size={14} /></button>
             )}
           </div>
         )}
@@ -457,7 +458,7 @@ function CareTeam({ providers, loading }: { providers: Provider[]; loading: bool
               {editable && (
                 <div className="flex opacity-60 transition-opacity group-hover:opacity-100">
                   <button aria-label={`Edit ${pr.name}`} onClick={() => setModal({ open: true, editing: pr })} className="grid h-9 w-9 place-items-center rounded-full hover:bg-white/10"><Pencil size={14} /></button>
-                  <button aria-label={`Remove ${pr.name}`} onClick={() => confirm(`Remove ${pr.name}?`) && del.mutate(pr.id)} className="grid h-9 w-9 place-items-center rounded-full text-rose/70 hover:bg-rose/10"><Trash2 size={14} /></button>
+                  <button aria-label={`Remove ${pr.name}`} onClick={async () => (await ask(`Remove ${pr.name}?`)) && del.mutate(pr.id)} className="grid h-9 w-9 place-items-center rounded-full text-rose/70 hover:bg-rose/10"><Trash2 size={14} /></button>
                 </div>
               )}
             </li>
