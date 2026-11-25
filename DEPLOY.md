@@ -39,11 +39,11 @@ each person gets at most one message a day, and nothing is sent at night.
 ## Backups
 On your own computer, with `DATABASE_URL` and `BACKUP_KEY` in `backend/.env`:
 ```powershell
-cd D:\personalpbackend; .venv\Scripts\python -m scripts.backup save D:\lifelong-backups
+cd D:\personalp\backend; .venv\Scripts\python -m scripts.backup save D:\lifelong-backups
 ```
 It encrypts everything (uploaded files too), checks the backup by restoring it, and keeps the newest 14. To run it daily:
 ```powershell
-schtasks /create /tn "Lifelong backup" /sc daily /st 21:00 /tr "cmd /c cd /d D:\personalpbackend && .venv\Scripts\python -m scripts.backup save D:\lifelong-backups"
+schtasks /create /tn "Lifelong backup" /sc daily /st 21:00 /tr "cmd /c cd /d D:\personalp\backend && .venv\Scripts\python -m scripts.backup save D:\lifelong-backups"
 ```
 Keep a copy of `BACKUP_KEY` away from this computer: without it no backup can be opened. To restore, make an **empty**
 database and run `python -m scripts.backup restore FILE --to "postgresql://..."`. Keep the same `JWT_SECRET`, or
