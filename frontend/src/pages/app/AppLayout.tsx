@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { Home, LogOut, Plus, Settings, UserRound, Users } from "lucide-react";
-import { createContext, type ReactNode, Suspense, useContext, useState } from "react";
+import { createContext, type ReactNode, Suspense, useContext, useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useMe, useProfiles } from "../../api/queries";
 import { Wordmark } from "../../components/Logo";
@@ -21,12 +21,17 @@ function AppBackground() {
   return (
     <>
       <ShaderBackground />
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ background: "radial-gradient(ellipse at top, color-mix(in srgb, var(--color-ink-950) 15%, transparent), color-mix(in srgb, var(--color-ink-950) 72%, transparent) 60%)" }} />
+      {/* A tinted veil over the aurora (colours per theme live in index.css under html.in-app). */}
+      <div aria-hidden className="app-veil pointer-events-none fixed inset-0 -z-10" />
     </>
   );
 }
 
 export function AppLayout() {
+  useEffect(() => {
+    document.documentElement.classList.add("in-app");
+    return () => document.documentElement.classList.remove("in-app");
+  }, []);
   const session = useSession();
   const location = useLocation();
   const navigate = useNavigate();
@@ -53,7 +58,7 @@ export function AppLayout() {
       <AppBackground />
       <div className="grain min-h-svh lg:grid lg:grid-cols-[272px_1fr]">
         {/* ---------- Sidebar (desktop) */}
-        <aside className="sticky top-0 hidden h-svh flex-col border-r hairline bg-white/[0.015] p-5 backdrop-blur-xl lg:flex">
+        <aside className="app-side sticky top-0 hidden h-svh flex-col border-r hairline p-5 backdrop-blur-xl lg:flex">
           <div className="flex items-center justify-between">
             <NavLink to="/app" className="flex items-center gap-2.5 px-2 font-semibold">
               <Wordmark />
@@ -120,7 +125,7 @@ export function AppLayout() {
 
         {/* ---------- Content */}
         <div className="min-w-0">
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b hairline bg-ink-950/70 px-5 py-3 backdrop-blur-xl lg:hidden">
+          <header className="app-side sticky top-0 z-30 flex items-center justify-between border-b hairline bg-ink-950/70 px-5 py-3 backdrop-blur-xl lg:hidden">
             <NavLink to="/app" className="flex items-center gap-2 font-semibold">
               <Wordmark mark="h-6 w-6" />
             </NavLink>
@@ -146,7 +151,7 @@ export function AppLayout() {
       </div>
 
       {/* ---------- Bottom tabs (mobile) */}
-      <nav className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-4 rounded-3xl border hairline bg-ink-900/85 p-1.5 backdrop-blur-xl lg:hidden">
+      <nav className="app-side fixed inset-x-3 bottom-3 z-40 grid grid-cols-4 rounded-3xl border hairline bg-ink-900/85 p-1.5 backdrop-blur-xl lg:hidden">
         <TabLink to="/app" end icon={<Home size={20} />} label="Home" />
         <TabLink to="/app/family" icon={<Users size={20} />} label="Family" />
         <button onClick={() => setAdding(true)} className="flex flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] text-white/55">
