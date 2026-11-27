@@ -164,22 +164,33 @@ def card(w: Word, lang: str) -> dict:
     }
 
 
+REPEAT_GAP = 3  # a word doesn't come back within this many days (while it hasn't been learned)
+
+
 def word_of_the_day(
     profile_id: str, age: int, learned: set[str], on: date, interests: list[str] = (), dislikes: list[str] = ()
 ) -> Word:
     """Same word all day for a child. Every other day it's a word about something they love (at or one below their
-    level); never a word tagged with something they dislike; skips words they've learned."""
+    level); never a word tagged with something they dislike; skips words they've learned.
+
+    Each child walks through their own shuffled order of each list, one step every two days, and the "loves" list and
+    the general list never share a word, so a word can't come back within a few days."""
     level = level_for_age(age)
     usable = [w for w in WORDS if not w.lesson_only and w.word not in learned and not set(w.tags) & set(dislikes)]
     # Little ones only get picture words; older children can get an interest word from one level down.
     levels = {0} if level == 0 else {level, level - 1}
-    pool = [w for w in usable if w.level in levels and set(w.tags) & set(interests)]
-    if not pool or on.toordinal() % 2:
-        pool = [w for w in usable if w.level == level] or pool
-    if not pool:  # learned everything at their level: review easier and harder ones
-        pool = usable or [w for w in WORDS if not w.lesson_only]
-    seed = int(hashlib.sha256(f"{profile_id}:{on.isoformat()}".encode()).hexdigest(), 16)
-    return pool[seed % len(pool)]
+    loved = [w for w in usable if w.level in levels and set(w.tags) & set(interests)]
+    general = [w for w in usable if w.level == level and w not in loved]
+    if len(loved) < 2:  # too few to alternate without repeating: everything goes in one list
+        general, loved = [w for w in usable if w.level == level] or loved, []
+    if not general and not loved:  # learned everything at their level: review easier and harder ones
+        general = usable or [w for w in WORDS if not w.lesson_only]
+    day = on.toordinal()
+    pool = loved if loved and (day % 2 == 0 or not general) else general
+    step = day // 2 if loved and general else day
+    rank = lambda w: hashlib.sha256(f"{profile_id}:{w.word}".encode()).hexdigest()  # noqa: E731
+    pool = sorted(pool, key=rank)
+    return pool[step % len(pool)]
 
 
 def streak(days: set[date], today: date) -> int:

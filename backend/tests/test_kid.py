@@ -203,3 +203,15 @@ def test_online_disclosures_always_get_the_online_steps():
         assert "Please don't send any pictures. Stop replying, then block and report them." in r
     offline = child_turn_reminder(p, "abuse", "uncle hurts me at night")
     assert "block and report" not in offline and "It is not your fault" in offline
+
+
+def test_word_of_the_day_does_not_repeat_within_a_few_days():
+    from datetime import date, timedelta
+
+    from app.services.english import REPEAT_GAP, word_of_the_day
+
+    for age, loves in ((3, []), (7, ["space", "sports"]), (11, ["music"]), (15, [])):
+        days = [word_of_the_day(f"kid{age}", age, set(), date(2026, 11, 1) + timedelta(days=d), loves).word for d in range(60)]
+        for i in range(len(days)):
+            assert days[i] not in days[max(0, i - REPEAT_GAP):i], (age, i, days[max(0, i - REPEAT_GAP):i + 1])
+        assert len(set(days)) > 10  # and it really moves through the word list
