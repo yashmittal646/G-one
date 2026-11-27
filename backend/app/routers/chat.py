@@ -9,7 +9,9 @@ Responses stream as Server-Sent Events.
 import json
 import logging
 
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, Header, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -42,6 +44,8 @@ log = logging.getLogger(__name__)
 settings = get_settings()
 
 HISTORY_LIMIT = 30
+LANGUAGE_NAMES = {"hi": "Hindi, in Devanagari script (हिन्दी)", "bn": "Bengali, in Bengali script (বাংলা)", "ta": "Tamil, in Tamil script (தமிழ்)",
+                  "te": "Telugu, in Telugu script (తెలుగు)", "kn": "Kannada, in Kannada script (ಕನ್ನಡ)"}
 
 
 def _persona(profile: Profile, role: Role) -> str:
@@ -141,7 +145,7 @@ def _sse(payload: dict) -> str:
 
 
 @router.post("/conversations/{conversation_id}/messages")
-async def send_message(conversation_id: str, body: ChatIn, db: DB, actor: CurrentActor):
+async def send_message(conversation_id: str, body: ChatIn, db: DB, actor: CurrentActor, x_language: Annotated[str, Header()] = "en"):
     """Stream the reply as SSE: {"type":"text","text":...}* then {"type":"done", "safety": {...}|null}."""
     conv, profile, _ = _owned_conversation(db, actor, conversation_id)
     ai_use(actor.key)
@@ -160,6 +164,9 @@ async def send_message(conversation_id: str, body: ChatIn, db: DB, actor: Curren
         system = _system_prompt(db, conv, profile)
         # Deterministic allergy check on medicines named in the question (e.g. Augmentin vs penicillin allergy).
         reminder = care_turn_reminder(allergy_conflicts(recorded_allergies(db, profile.id), [body.message]), age_on(profile.dob))
+        # Grown-ups who use G-one in an Indian language get answers in it. (The child window stays in English for now.)
+        if (lang := LANGUAGE_NAMES.get(x_language)) is not None:
+            reminder = f"{reminder or ''} Write your whole answer in simple {lang}, not in English letters. Keep medicine names, numbers and units as they are.".strip()
 
     history = [{"role": m.role, "content": m.content} for m in conv.messages[-HISTORY_LIMIT:]]
     history.append({"role": "user", "content": body.message})

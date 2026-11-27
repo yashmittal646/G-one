@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { homeFor, useSession } from "../lib/auth";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
+import { LanguageMenu } from "./LanguageMenu";
 import { Magnetic } from "./ui/motion";
 
 const LINKS = [
@@ -50,6 +51,7 @@ export function Nav() {
             ))}
           </div>
           <div className="flex items-center gap-1.5">
+          <LanguageMenu />
           <ThemeToggle />
           <Magnetic strength={0.25}>
             <Link

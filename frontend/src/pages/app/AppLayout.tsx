@@ -10,6 +10,7 @@ import { firstName } from "../../lib/format";
 import { ShaderBackground } from "../../components/ShaderBackground";
 import { AddMemberModal } from "./AddMember";
 import { ThemeToggle } from "../../components/ThemeToggle";
+import { LanguageMenu } from "../../components/LanguageMenu";
 
 /** Lets any page open the "add a child" dialog. */
 const AddMemberContext = createContext<() => void>(() => {});
@@ -53,9 +54,15 @@ export function AppLayout() {
       <div className="grain min-h-svh lg:grid lg:grid-cols-[272px_1fr]">
         {/* ---------- Sidebar (desktop) */}
         <aside className="sticky top-0 hidden h-svh flex-col border-r hairline bg-white/[0.015] p-5 backdrop-blur-xl lg:flex">
-          <NavLink to="/app" className="flex items-center gap-2.5 px-2 font-semibold">
-            <Wordmark />
-          </NavLink>
+          <div className="flex items-center justify-between">
+            <NavLink to="/app" className="flex items-center gap-2.5 px-2 font-semibold">
+              <Wordmark />
+            </NavLink>
+            <div className="flex items-center">
+              <LanguageMenu />
+              <ThemeToggle className="h-8 w-8" />
+            </div>
+          </div>
 
           <nav className="mt-8 space-y-1">
             <SideLink to="/app" end icon={<Home size={18} />}>Home</SideLink>
@@ -105,7 +112,6 @@ export function AppLayout() {
               <div className="truncate text-[13.5px] font-medium">{me.data?.full_name ?? "…"}</div>
               <div className="truncate text-[12px] text-white/40">{me.data?.email}</div>
             </div>
-            <ThemeToggle className="h-8 w-8" />
             <button onClick={logout} aria-label="Log out" title="Log out" className="grid h-8 w-8 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white">
               <LogOut size={16} />
             </button>
@@ -119,6 +125,7 @@ export function AppLayout() {
               <Wordmark mark="h-6 w-6" />
             </NavLink>
             <div className="flex items-center gap-2">
+              <LanguageMenu />
               <ThemeToggle className="h-8 w-8" />
               <button onClick={logout} className="text-[13px] text-white/55">Log out</button>
             </div>

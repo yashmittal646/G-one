@@ -339,3 +339,11 @@ html[data-theme="light"] {
     background-color: color-mix(in srgb, var(--k-ink) 28%, transparent);
   }
 }
+
+/* Indian scripts join letters: spreading them apart (as the small English labels do) breaks the words. */
+html:is([lang="hi"], [lang="bn"], [lang="ta"], [lang="te"], [lang="kn"]) body * {
+  letter-spacing: normal !important;
+}
+html:is([lang="hi"], [lang="bn"], [lang="ta"], [lang="te"], [lang="kn"]) .label {
+  font-size: 12px;
+}

@@ -8,6 +8,7 @@ import { useSupport } from "../../api/queries7";
 import { Wordmark } from "../../components/Logo";
 import { LegalLinks } from "./LegalLinks";
 import { ThemeToggle } from "../../components/ThemeToggle";
+import { LanguageMenu } from "../../components/LanguageMenu";
 import { Button, Field, Input, Select } from "../../components/app/ui";
 
 const UPDATED = "25 November 2026";
@@ -18,7 +19,7 @@ function Page({ kicker, title, intro, children }: { kicker: string; title: React
       <div className="mx-auto max-w-3xl">
         <div className="flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-2.5 font-semibold"><Wordmark /></Link>
-          <ThemeToggle />
+          <div className="flex gap-1"><LanguageMenu /><ThemeToggle /></div>
         </div>
         <p className="label mt-16">{kicker}</p>
         <h1 className="mt-3 text-[clamp(2.2rem,6vw,3.4rem)] font-semibold leading-[1.04] tracking-[-0.04em]">{title}</h1>

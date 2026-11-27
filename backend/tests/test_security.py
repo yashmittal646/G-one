@@ -273,3 +273,13 @@ def test_cloudflare_provider_talks_openai_style_and_explains_the_daily_limit(mon
     assert seen[0]["messages"][-1] == {"role": "system", "content": "be kind"} and seen[0]["chat_template_kwargs"] == {"enable_thinking": False}
     assert seen[1]["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
     assert "neurons" not in message and "tok" not in message
+
+
+def test_grown_ups_get_answers_in_their_language(client, fake_ai):
+    parent = signup(client)
+    kid = add_child(client, parent, 8)
+    cid = client.post(f"/profiles/{kid}/conversations", headers=h(parent)).json()["id"]
+    client.post(f"/conversations/{cid}/messages", headers={**h(parent), "X-Language": "ta"}, json={"message": "fever?"})
+    assert "simple Tamil, in Tamil script" in fake_ai.last_reminder
+    client.post(f"/conversations/{cid}/messages", headers={**h(parent), "X-Language": "xx"}, json={"message": "fever?"})
+    assert "Write your whole answer" not in (fake_ai.last_reminder or "")

@@ -34,7 +34,7 @@ export function KidLayout() {
   const profile = useProfile(id ?? "");
 
   if (!session) return <Navigate to="/login" replace state={returnTo(location.pathname)} />;
-  if (loading || (id && profile.isLoading)) return <div className="kid min-h-svh" style={paletteStyle(null)} />;
+  if (loading || (id && profile.isLoading)) return <div data-no-translate className="kid min-h-svh" style={paletteStyle(null)} />;
   if (!id || !profile.data || profile.data.window !== "child") return <Navigate to="/app" replace />;
   return <KidShell p={{ ...profile.data, display_name: tidyName(profile.data.display_name) }} kidMode={session.kind === "child"} />;
 }
@@ -65,7 +65,7 @@ function KidShell({ p, kidMode }: { p: Profile; kidMode: boolean }) {
 
   return (
     <KidContext.Provider value={kid}>
-      <div className={cx(classes, "min-h-svh", dark && "[color-scheme:dark]")} style={style}>
+      <div data-no-translate className={cx(classes, "min-h-svh", dark && "[color-scheme:dark]")} style={style}>
         {needsSetup ? (
           <Setup />
         ) : (

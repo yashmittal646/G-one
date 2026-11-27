@@ -6,10 +6,11 @@ import { ApiError } from "../../api/client";
 import { useMe } from "../../api/queries";
 import { useChangePassword, useDeleteAccount, useResendVerification, useServerInfo, useStartOwnProfile, useUpdateMe } from "../../api/queries6";
 import { AccentCard, SectionTitle } from "../../components/app/fancy";
-import { Button, Field, Input, Modal, PageHeader, PasswordInput, Segmented, Skeleton } from "../../components/app/ui";
+import { Button, Field, Input, Modal, PageHeader, PasswordInput, Segmented, Select, Skeleton } from "../../components/app/ui";
 import { returnTo, useAuthActions, useSession } from "../../lib/auth";
 import { isoToday } from "../../lib/format";
 import { setTheme, useThemeChoice } from "../../lib/appearance";
+import { type Lang, LANGUAGES, setLanguage, useLanguage } from "../../lib/i18n";
 import { LegalLinks } from "../legal/LegalLinks";
 import { ChangeEmail, DevicesSection, RemindersSection, TwoStepSection } from "./AccountSafety";
 
@@ -134,12 +135,20 @@ function PasswordSection({ teen }: { teen: boolean }) {
 
 function AppearanceSection() {
   const choice = useThemeChoice();
+  const lang = useLanguage();
   return (
     <AccentCard index={6} className="p-6 sm:p-7">
       <SectionTitle icon={<SunMoon size={16} />} title="Appearance" />
-      <p className="-mt-1 mb-4 text-[13.5px] leading-relaxed text-white/50">Dark or light, or match this device. Children's windows keep their own colours.</p>
+      <p className="-mt-1 mb-4 text-[13.5px] leading-relaxed text-white/50">Dark or light, and the language G-one speaks. Children's windows keep their own colours.</p>
+      <div className="space-y-4">
       <Segmented name="theme" value={choice} onChange={(v) => setTheme(v)}
         options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }, { value: "system", label: "Match device" }]} />
+      <Field label="Language" htmlFor="ui-lang" hint="Translations are new: tell us on the Help page if something reads oddly.">
+        <Select id="ui-lang" value={lang} onChange={(e) => setLanguage(e.target.value as Lang)} data-no-translate>
+          {LANGUAGES.map(([k, native, english]) => <option key={k} value={k}>{k === "en" ? native : `${native} · ${english}`}</option>)}
+        </Select>
+      </Field>
+      </div>
     </AccentCard>
   );
 }

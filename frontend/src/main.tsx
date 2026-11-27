@@ -9,6 +9,7 @@ import { RouterProvider } from "react-router";
 import { Toaster } from "sonner";
 import { ApiError } from "./api/client";
 import "./index.css";
+import { initLanguage } from "./lib/i18n";
 import { router } from "./router";
 import { useTheme } from "./lib/appearance";
 
@@ -26,6 +27,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+initLanguage();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

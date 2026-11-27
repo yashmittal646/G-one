@@ -1,3 +1,4 @@
+import { currentLanguage } from "../lib/i18n";
 /** Phase 4 data: AI assistant conversations (streamed replies) and the doctor-visit brief. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, call, type Schemas, tokenStore } from "./client";
@@ -59,7 +60,7 @@ export async function streamReply(cid: string, message: string, onText: (t: stri
   try {
     res = await fetch(`/api/conversations/${cid}/messages`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenStore.get()?.token ?? ""}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenStore.get()?.token ?? ""}`, "X-Language": currentLanguage() },
       body: JSON.stringify({ message }),
       signal,
     });
