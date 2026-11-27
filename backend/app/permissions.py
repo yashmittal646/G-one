@@ -97,6 +97,26 @@ def resolve_role(db: Session, actor: Actor, profile: Profile) -> tuple[Role, set
     return Role.none, set()
 
 
+def roles_for(db: Session, actor: Actor, profiles: list[Profile]) -> dict[str, tuple[Role, set[str]]]:
+    """resolve_role for many profiles in two queries (the database is a network trip away)."""
+    if actor.kind == "child":
+        return {p.id: resolve_role(db, actor, p) for p in profiles}
+    ids = [p.id for p in profiles]
+    guarded = set(db.scalars(select(Guardianship.profile_id).where(Guardianship.profile_id.in_(ids), Guardianship.guardian_user_id == actor.user_id)))
+    grants = {g.profile_id: g for g in db.scalars(select(AccessGrant).where(AccessGrant.profile_id.in_(ids), AccessGrant.grantee_user_id == actor.user_id))}
+    out = {}
+    for p in profiles:
+        if p.owner_user_id == actor.user_id:
+            out[p.id] = (Role.self_, _MINOR_SELF if is_minor(p) else _ADULT_SELF)
+        elif is_minor(p) and p.id in guarded:
+            out[p.id] = (Role.guardian, _guardian_perms(p))
+        elif p.id in grants:
+            out[p.id] = (Role.grantee, set(grants[p.id].scopes) - _PRIVATE)
+        else:
+            out[p.id] = (Role.none, set())
+    return out
+
+
 def require(db: Session, actor: Actor, profile_id: str, permission: str) -> tuple[Profile, Role]:
     profile = db.get(Profile, profile_id)
     if profile is None:

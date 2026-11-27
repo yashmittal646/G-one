@@ -228,3 +228,38 @@
 }
 /* Calm look has no ink outlines, so secondary buttons need a fill to read as buttons. */
 .kid-look-calm .k-btn-quiet { background: var(--k-soft); border-color: transparent; }
+
+/* Scrollbars that belong to the page: thin, quiet, and in the window's own colours (the browser default is a white bar). */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.3);
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* The child window is light: a soft bar in its ink colour. */
+  .kid,
+  .kid * {
+    scrollbar-color: color-mix(in srgb, var(--k-ink) 28%, transparent) transparent;
+  }
+  .kid ::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, var(--k-ink) 28%, transparent);
+  }
+}

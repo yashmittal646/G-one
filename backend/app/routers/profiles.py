@@ -8,7 +8,7 @@ from app import limits
 from app.config import get_settings
 from app.deps import DB, CurrentActor, CurrentUserId
 from app.models import AccessGrant, AuditLog, GuardianInvite, Guardianship, Profile, User
-from app.permissions import Actor, Role, is_guardian, is_minor, not_shared, require, resolve_role
+from app.permissions import Actor, Role, is_guardian, is_minor, not_shared, require, resolve_role, roles_for
 from app.schemas import (
     AccessEntry,
     ClaimCodeOut,
@@ -72,12 +72,9 @@ def list_profiles(db: DB, actor: CurrentActor):
     candidate_ids = set(db.scalars(select(Profile.id).where(Profile.owner_user_id == actor.user_id)))
     candidate_ids |= set(db.scalars(select(Guardianship.profile_id).where(Guardianship.guardian_user_id == actor.user_id)))
     candidate_ids |= set(db.scalars(select(AccessGrant.profile_id).where(AccessGrant.grantee_user_id == actor.user_id)))
-    out = []
-    for profile in db.scalars(select(Profile).where(Profile.id.in_(candidate_ids)).order_by(Profile.dob)):
-        role, _ = resolve_role(db, actor, profile)
-        if role is not Role.none:
-            out.append(to_out(profile, role))
-    return out
+    profiles = db.scalars(select(Profile).where(Profile.id.in_(candidate_ids)).order_by(Profile.dob)).all()
+    roles = roles_for(db, actor, list(profiles))
+    return [to_out(p, roles[p.id][0]) for p in profiles if roles[p.id][0] is not Role.none]
 
 
 @router.post("", response_model=ProfileOut, status_code=201)
