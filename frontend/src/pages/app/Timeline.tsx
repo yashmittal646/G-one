@@ -8,22 +8,22 @@ import { firstName } from "../../lib/format";
 import { usePerson } from "./Person";
 
 const STYLE: Record<string, { Icon: LucideIcon; color: string; label: string; group: string }> = {
-  illness: { Icon: Thermometer, color: "#fb7185", label: "Illness", group: "history" },
-  allergy: { Icon: AlertTriangle, color: "#fdba74", label: "Allergy", group: "history" },
-  condition: { Icon: HeartPulse, color: "#fb7185", label: "Condition", group: "history" },
-  surgery: { Icon: Bandage, color: "#fb7185", label: "Surgery", group: "history" },
-  injury: { Icon: Bone, color: "#fb7185", label: "Injury", group: "history" },
-  prescription: { Icon: Pill, color: "#a78bfa", label: "Prescription", group: "medicines" },
-  document_report: { Icon: FlaskConical, color: "#5eead4", label: "Lab report", group: "reports" },
-  document_scan: { Icon: ScanLine, color: "#5eead4", label: "Scan", group: "reports" },
-  document_other: { Icon: FileText, color: "#5eead4", label: "Document", group: "reports" },
-  vaccination: { Icon: Syringe, color: "#fdba74", label: "Vaccine", group: "checkups" },
-  symptom: { Icon: Thermometer, color: "#a78bfa", label: "Symptom", group: "history" },
-  puberty: { Icon: Sprout, color: "#5eead4", label: "Milestone", group: "growth" },
-  growth: { Icon: Ruler, color: "#5eead4", label: "Growth", group: "growth" },
+  illness: { Icon: Thermometer, color: "var(--color-rose)", label: "Illness", group: "history" },
+  allergy: { Icon: AlertTriangle, color: "var(--color-apricot)", label: "Allergy", group: "history" },
+  condition: { Icon: HeartPulse, color: "var(--color-rose)", label: "Condition", group: "history" },
+  surgery: { Icon: Bandage, color: "var(--color-rose)", label: "Surgery", group: "history" },
+  injury: { Icon: Bone, color: "var(--color-rose)", label: "Injury", group: "history" },
+  prescription: { Icon: Pill, color: "var(--color-violet)", label: "Prescription", group: "medicines" },
+  document_report: { Icon: FlaskConical, color: "var(--color-teal)", label: "Lab report", group: "reports" },
+  document_scan: { Icon: ScanLine, color: "var(--color-teal)", label: "Scan", group: "reports" },
+  document_other: { Icon: FileText, color: "var(--color-teal)", label: "Document", group: "reports" },
+  vaccination: { Icon: Syringe, color: "var(--color-apricot)", label: "Vaccine", group: "checkups" },
+  symptom: { Icon: Thermometer, color: "var(--color-violet)", label: "Symptom", group: "history" },
+  puberty: { Icon: Sprout, color: "var(--color-teal)", label: "Milestone", group: "growth" },
+  growth: { Icon: Ruler, color: "var(--color-teal)", label: "Growth", group: "growth" },
 };
 const styleOf = (kind: string) =>
-  STYLE[kind] ?? (kind.startsWith("appointment_") ? { Icon: Stethoscope, color: "#a78bfa", label: "Check-up", group: "checkups" } : { Icon: Circle, color: "#ffffff", label: kind, group: "history" });
+  STYLE[kind] ?? (kind.startsWith("appointment_") ? { Icon: Stethoscope, color: "var(--color-violet)", label: "Check-up", group: "checkups" } : { Icon: Circle, color: "var(--color-white)", label: kind, group: "history" });
 
 const FILTERS = [
   ["all", "Everything"],

@@ -37,7 +37,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         size === "sm" && "h-9 px-3.5 text-[13px]",
         size === "md" && "h-11 px-5 text-[14.5px]",
         size === "lg" && "h-13 px-7 text-[15.5px]",
-        variant === "primary" && "bg-white text-ink-950 hover:bg-white/90 shadow-[0_8px_30px_-8px_rgba(255,255,255,0.35)]",
+        variant === "primary" && "bg-white text-ink-950 hover:bg-white/90 shadow-[0_8px_30px_-8px_color-mix(in_srgb,var(--color-white)_35%,transparent)]",
         variant === "secondary" && "border hairline bg-white/[0.05] text-white hover:bg-white/[0.09]",
         variant === "ghost" && "text-white/70 hover:bg-white/[0.06] hover:text-white",
         variant === "danger" && "bg-rose/90 text-white hover:bg-rose",
@@ -181,7 +181,7 @@ export function Avatar({ name, emoji, size = 44, glow = false }: { name: string;
         width: size,
         height: size,
         fontSize: emoji ? size * 0.5 : size * 0.38,
-        boxShadow: glow ? `0 0 0 1px rgba(167,139,250,0.35), 0 8px ${size * 0.5}px -${size * 0.15}px rgba(167,139,250,0.45)` : undefined,
+        boxShadow: glow ? `0 0 0 1px color-mix(in srgb, var(--color-violet) 35%, transparent), 0 8px ${size * 0.5}px -${size * 0.15}px color-mix(in srgb, var(--color-violet) 45%, transparent)` : undefined,
       }}
       aria-hidden
     >

@@ -87,7 +87,7 @@ export function Magnetic({ children, strength = 0.35, className = "" }: { childr
 }
 
 /** Card with a cursor-following spotlight and a subtle 3D tilt. */
-export function SpotlightCard({ children, className = "", glow = "rgba(167,139,250,0.22)" }: { children: ReactNode; className?: string; glow?: string }) {
+export function SpotlightCard({ children, className = "", glow = "color-mix(in srgb, var(--color-violet) 22%, transparent)" }: { children: ReactNode; className?: string; glow?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const mx = useMotionValue(-400);

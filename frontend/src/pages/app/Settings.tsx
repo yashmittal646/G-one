@@ -1,4 +1,4 @@
-import { ArrowLeft, Bot, HeartPulse, KeyRound, Trash2, UserRound } from "lucide-react";
+import { ArrowLeft, Bot, SunMoon, HeartPulse, KeyRound, Trash2, UserRound } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import { AccentCard, SectionTitle } from "../../components/app/fancy";
 import { Button, Field, Input, Modal, PageHeader, PasswordInput, Segmented, Skeleton } from "../../components/app/ui";
 import { returnTo, useAuthActions, useSession } from "../../lib/auth";
 import { isoToday } from "../../lib/format";
+import { setTheme, useThemeChoice } from "../../lib/appearance";
 import { LegalLinks } from "../legal/LegalLinks";
 import { ChangeEmail, DevicesSection, RemindersSection, TwoStepSection } from "./AccountSafety";
 
@@ -20,7 +21,7 @@ export function TeenSettingsPage() {
   if (!session) return <Navigate to="/login" replace state={returnTo("/account")} />;
   if (session.kind === "child") return <Navigate to="/kid" replace />; // kid mode: the account belongs to the grown-up
   return (
-    <div className="min-h-svh bg-[radial-gradient(ellipse_at_top,#17132f,#06060c_60%)] px-5 pb-20 pt-6 text-white sm:px-8">
+    <div className="min-h-svh bg-[radial-gradient(ellipse_at_top,var(--color-glow),var(--color-ink-950)_60%)] px-5 pb-20 pt-6 text-white sm:px-8">
       <div className="mx-auto max-w-6xl">
         <Link to="/kid/me" className="mb-8 inline-flex items-center gap-2 py-2 text-[14.5px] text-white/60 hover:text-white"><ArrowLeft size={17} /> Back to my space</Link>
         <SettingsPage teen />
@@ -42,6 +43,7 @@ export default function SettingsPage({ teen = false }: { teen?: boolean }) {
         <RemindersSection index={3} teen={teen} unconfirmed={me.data.needs_email_check} />
         <TwoStepSection index={4} on={me.data.two_step} />
         <DevicesSection index={5} teen={teen} />
+        <AppearanceSection />
         {!me.data.own_profile_id && <AiSection />}
         <DeleteSection teen={teen} />
       </div>
@@ -126,6 +128,18 @@ function PasswordSection({ teen }: { teen: boolean }) {
         {change.isError && <p role="alert" className="text-[13.5px] text-rose">{errorText(change.error)}</p>}
         <Button type="submit" disabled={!current || next.length < 8 || next !== again} loading={change.isPending}>Change password</Button>
       </form>
+    </AccentCard>
+  );
+}
+
+function AppearanceSection() {
+  const choice = useThemeChoice();
+  return (
+    <AccentCard index={6} className="p-6 sm:p-7">
+      <SectionTitle icon={<SunMoon size={16} />} title="Appearance" />
+      <p className="-mt-1 mb-4 text-[13.5px] leading-relaxed text-white/50">Dark or light, or match this device. Children's windows keep their own colours.</p>
+      <Segmented name="theme" value={choice} onChange={(v) => setTheme(v)}
+        options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }, { value: "system", label: "Match device" }]} />
     </AccentCard>
   );
 }

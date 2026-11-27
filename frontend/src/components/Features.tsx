@@ -79,8 +79,8 @@ function ReportToGraph() {
           />
           <defs>
             <linearGradient id="fg" x1="0" x2="1">
-              <stop offset="0" stopColor="#fb7185" />
-              <stop offset="1" stopColor="#5eead4" />
+              <stop offset="0" stopColor="var(--color-rose)" />
+              <stop offset="1" stopColor="var(--color-teal)" />
             </linearGradient>
           </defs>
         </svg>
@@ -111,7 +111,7 @@ function DoseList() {
         <div key={n} className="flex items-center gap-3 rounded-xl border hairline bg-white/[0.03] px-3 py-2.5 text-[13px]">
           <motion.span
             className="grid h-5 w-5 place-items-center rounded-md border border-white/20"
-            animate={i < done && t !== "SOS" ? { backgroundColor: "#5eead4", borderColor: "#5eead4" } : { backgroundColor: "rgba(0,0,0,0)" }}
+            animate={i < done && t !== "SOS" ? { backgroundColor: "var(--color-teal)", borderColor: "var(--color-teal)" } : { backgroundColor: "rgba(0,0,0,0)" }}
           >
             {i < done && t !== "SOS" && <Check size={13} className="text-ink-950" strokeWidth={3} />}
           </motion.span>
@@ -136,7 +136,7 @@ function Ecg() {
         >
           <path
             d="M0,30 L40,30 L50,22 L58,30 L80,30 L88,6 L96,54 L104,30 L130,30 L140,24 L150,30 L200,30 L240,30 L250,22 L258,30 L280,30 L288,6 L296,54 L304,30 L330,30 L340,24 L350,30 L400,30"
-            fill="none" stroke="#fb7185" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke"
+            fill="none" stroke="var(--color-rose)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke"
           />
         </motion.svg>
       </div>
@@ -271,7 +271,7 @@ export function Features() {
 
         <div className="mt-16 grid gap-5 md:grid-cols-6">
           <Reveal className="md:col-span-4">
-            <SpotlightCard className="h-full p-8" glow="rgba(94,234,212,0.18)">
+            <SpotlightCard className="h-full p-8" glow="color-mix(in srgb, var(--color-teal) 18%, transparent)">
               <CardHead
                 icon={<FileScan size={19} />}
                 color="text-teal"
@@ -289,26 +289,26 @@ export function Features() {
           </Reveal>
 
           <Reveal className="md:col-span-2">
-            <SpotlightCard className="h-full p-8" glow="rgba(251,113,133,0.18)">
+            <SpotlightCard className="h-full p-8" glow="color-mix(in srgb, var(--color-rose) 18%, transparent)">
               <CardHead icon={<HeartPulse size={19} />} color="text-rose" title="Vitals with clear flags." body="BP, sugar, SpO₂ and temperature, checked against age-right ranges." />
               <Ecg />
             </SpotlightCard>
           </Reveal>
           <Reveal className="md:col-span-2" delay={0.1}>
-            <SpotlightCard className="h-full p-8" glow="rgba(253,186,116,0.18)">
+            <SpotlightCard className="h-full p-8" glow="color-mix(in srgb, var(--color-apricot) 18%, transparent)">
               <CardHead icon={<QrCode size={19} />} color="text-apricot" title="Emergency card." body="A QR code a paramedic can scan. Revoke it any time." />
               <QrCard />
             </SpotlightCard>
           </Reveal>
           <Reveal className="md:col-span-2" delay={0.2}>
-            <SpotlightCard className="h-full p-8" glow="rgba(253,186,116,0.18)">
+            <SpotlightCard className="h-full p-8" glow="color-mix(in srgb, var(--color-apricot) 18%, transparent)">
               <CardHead icon={<Sprout size={19} />} color="text-apricot" title="Knows your family." body="Family history moves screenings earlier, automatically." />
               <FamilyTree />
             </SpotlightCard>
           </Reveal>
 
           <Reveal className="md:col-span-3">
-            <SpotlightCard className="h-full p-8" glow="rgba(251,113,133,0.16)">
+            <SpotlightCard className="h-full p-8" glow="color-mix(in srgb, var(--color-rose) 16%, transparent)">
               <CardHead icon={<ClipboardList size={19} />} color="text-rose" title="Periods & mood, privately." body="Predicts the next period, spots irregular cycles and gently notices low weeks. Shared only if they choose." />
               <Calendar />
             </SpotlightCard>

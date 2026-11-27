@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { homeFor, useSession } from "../lib/auth";
 import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
 import { Magnetic } from "./ui/motion";
 
 const LINKS = [
@@ -48,6 +49,8 @@ export function Nav() {
               </a>
             ))}
           </div>
+          <div className="flex items-center gap-1.5">
+          <ThemeToggle />
           <Magnetic strength={0.25}>
             <Link
               to={session ? homeFor(session) : "/signup"}
@@ -56,6 +59,7 @@ export function Nav() {
               {session ? "Open my space" : "Get started"}
             </Link>
           </Magnetic>
+          </div>
         </nav>
       </motion.header>
     </>

@@ -13,6 +13,7 @@ uniform vec2 u_res;
 uniform float u_time;
 uniform vec2 u_mouse;
 uniform float u_scroll;
+uniform float u_light;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -59,6 +60,14 @@ void main() {
   // Vignette + keep the bottom dark for text.
   col *= smoothstep(1.35, 0.25, length(p * vec2(0.9, 1.1)));
   col = mix(ink, col, 0.85);
+
+  // Light mode: the same aurora, as watercolour on warm paper.
+  vec3 paper = vec3(0.957, 0.945, 0.918);
+  vec3 L = mix(paper, b, smoothstep(0.35, 0.95, f) * 0.30);
+  L = mix(L, a, smoothstep(0.55, 1.05, length(q) * f) * 0.26);
+  L = mix(L, mix(a, b, uv.x), ribbon * 0.20);
+  L = mix(paper, L, smoothstep(1.7, 0.2, length(p * vec2(0.9, 1.1))));
+  col = mix(col, L, u_light);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -92,7 +101,7 @@ export function ShaderBackground() {
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     const u = (n: string) => gl.getUniformLocation(prog, n);
-    const uRes = u("u_res"), uTime = u("u_time"), uMouse = u("u_mouse"), uScroll = u("u_scroll");
+    const uRes = u("u_res"), uTime = u("u_time"), uMouse = u("u_mouse"), uScroll = u("u_scroll"), uLight = u("u_light");
 
     // Render at reduced resolution: it's a soft gradient, nobody can tell, and laptops stay cool.
     const scale = Math.min(window.devicePixelRatio, 1.5) * 0.5;
@@ -128,6 +137,7 @@ export function ShaderBackground() {
       gl.uniform1f(uTime, reduced ? 12 : (now - start) / 1000);
       gl.uniform2f(uMouse, mouse.x, mouse.y);
       gl.uniform1f(uScroll, max > 0 ? scrollY / max : 0);
+      gl.uniform1f(uLight, document.documentElement.dataset.theme === "light" ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!reduced) raf = requestAnimationFrame(frame);
     };
@@ -149,7 +159,7 @@ export function ShaderBackground() {
   }, []);
 
   return (
-    <div aria-hidden className="fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_30%_20%,#1b1440,#06060c_60%)]">
+    <div aria-hidden className="fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_30%_20%,var(--color-glow),var(--color-ink-950)_60%)]">
       <canvas ref={ref} className="h-full w-full" />
     </div>
   );

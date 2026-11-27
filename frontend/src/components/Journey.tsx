@@ -7,7 +7,7 @@ const STAGES = [
     age: "0",
     label: "Birth",
     title: "Every vaccine, already scheduled.",
-    color: "#5eead4",
+    color: "var(--color-teal)",
     emoji: "👶",
     points: ["Full IAP vaccine schedule from day one", "Well-baby check-ups and growth tracking", "Every report and prescription in one place"],
   },
@@ -15,7 +15,7 @@ const STAGES = [
     age: "4",
     label: "Little explorer",
     title: "Learning their body, the right words.",
-    color: "#fdba74",
+    color: "var(--color-apricot)",
     emoji: "🧸",
     points: ["\"My Amazing Body\" with real, calm names", "Safe touch, unsafe touch: No · Go · Tell", "Buddy answers in tiny, playful sentences"],
   },
@@ -23,7 +23,7 @@ const STAGES = [
     age: "8",
     label: "Curious minds",
     title: "Secrets, surprises and staying safe.",
-    color: "#fde047",
+    color: "var(--color-sun)",
     emoji: "🪁",
     points: ["Secrets vs surprises, and online safety", "\"What is puberty?\" unlocks gently", "Mood check-ins with a big emoji scale"],
   },
@@ -31,7 +31,7 @@ const STAGES = [
     age: "11",
     label: "Changing bodies",
     title: "Puberty, explained kindly.",
-    color: "#fb7185",
+    color: "var(--color-rose)",
     emoji: "🌱",
     points: ["You record the start of puberty, and new lessons unlock", "Periods, wet dreams, skin and hygiene", "A private period tracker that predicts the next one"],
   },
@@ -39,7 +39,7 @@ const STAGES = [
     age: "14",
     label: "Their own key",
     title: "A private login of their own.",
-    color: "#a78bfa",
+    color: "var(--color-violet)",
     emoji: "🔑",
     points: ["You hand them a one-time code", "Their chats, moods and periods become fully private", "You still manage the medical records"],
   },
@@ -47,7 +47,7 @@ const STAGES = [
     age: "18",
     label: "Handover",
     title: "Their health, in their hands.",
-    color: "#5eead4",
+    color: "var(--color-teal)",
     emoji: "🎓",
     points: ["Guardian access ends automatically", "Every record from birth comes with them", "They choose what to share back with family"],
   },
@@ -55,7 +55,7 @@ const STAGES = [
     age: "∞",
     label: "Adulthood",
     title: "Prevention that knows your family.",
-    color: "#fdba74",
+    color: "var(--color-apricot)",
     emoji: "🌿",
     points: ["Screenings by age, sex and family history", "BP, sugar and vitals with clear flags", "An AI doctor-visit brief in one tap"],
   },
@@ -107,7 +107,7 @@ export function Journey() {
               </div>
               <div className="relative">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl text-2xl" style={{ background: `${s.color}22` }}>
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl text-2xl" style={{ background: `color-mix(in srgb, ${s.color} 13%, transparent)` }}>
                     {s.emoji}
                   </span>
                   <div>

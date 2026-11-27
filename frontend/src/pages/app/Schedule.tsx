@@ -328,8 +328,8 @@ function VaccineCard() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <svg viewBox="0 0 36 36" className="h-14 w-14 -rotate-90">
-            <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="3.5" />
-            <motion.circle cx="18" cy="18" r="15" fill="none" stroke="#5eead4" strokeWidth="3.5" strokeLinecap="round"
+            <circle cx="18" cy="18" r="15" fill="none" stroke="color-mix(in srgb, var(--color-white) 8%, transparent)" strokeWidth="3.5" />
+            <motion.circle cx="18" cy="18" r="15" fill="none" stroke="var(--color-teal)" strokeWidth="3.5" strokeLinecap="round"
               initial={{ pathLength: 0 }} animate={{ pathLength: all.length ? done / all.length : 0 }} transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1] }} />
           </svg>
           <div>

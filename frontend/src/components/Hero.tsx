@@ -45,7 +45,7 @@ function Sparkline() {
   const path = pts.map((v, i) => `${i === 0 ? "M" : "L"}${(i / (pts.length - 1)) * 180},${70 - (v - 9.5) * 18}`).join(" ");
   return (
     <svg viewBox="0 0 180 76" className="h-[76px] w-[180px]">
-      <rect x="0" y={70 - (15.5 - 9.5) * 18} width="180" height={(15.5 - 11.5) * 18} fill="rgba(94,234,212,0.08)" />
+      <rect x="0" y={70 - (15.5 - 9.5) * 18} width="180" height={(15.5 - 11.5) * 18} fill="color-mix(in srgb, var(--color-teal) 8%, transparent)" />
       <motion.path
         d={path}
         fill="none"
@@ -58,8 +58,8 @@ function Sparkline() {
       />
       <defs>
         <linearGradient id="spark" x1="0" x2="1">
-          <stop offset="0" stopColor="#fb7185" />
-          <stop offset="1" stopColor="#5eead4" />
+          <stop offset="0" stopColor="var(--color-rose)" />
+          <stop offset="1" stopColor="var(--color-teal)" />
         </linearGradient>
       </defs>
     </svg>
@@ -140,9 +140,9 @@ export function Hero() {
       <Floater depth={0.35} className="right-[30%] top-[12%]" mx={mx} my={my} scroll={scrollYProgress} delay={1.7}>
         <div className="glass flex items-center gap-3 rounded-full py-2 pl-2 pr-4">
           <svg viewBox="0 0 36 36" className="h-9 w-9 -rotate-90">
-            <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
+            <circle cx="18" cy="18" r="15" fill="none" stroke="color-mix(in srgb, var(--color-white) 10%, transparent)" strokeWidth="3" />
             <motion.circle
-              cx="18" cy="18" r="15" fill="none" stroke="#a78bfa" strokeWidth="3" strokeLinecap="round"
+              cx="18" cy="18" r="15" fill="none" stroke="var(--color-violet)" strokeWidth="3" strokeLinecap="round"
               initial={{ pathLength: 0 }} animate={{ pathLength: 11 / 18 }} transition={{ duration: 2, delay: 1.9, ease: EASE }}
             />
           </svg>

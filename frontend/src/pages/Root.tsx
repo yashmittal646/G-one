@@ -87,7 +87,7 @@ export function Root() {
 
 function Screen({ code, title, body, children }: { code: string; title: ReactNode; body: string; children?: ReactNode }) {
   return (
-    <div className="grid min-h-svh place-items-center bg-[radial-gradient(ellipse_at_top,#17132f,#06060c_70%)] px-6 text-center text-white">
+    <div className="grid min-h-svh place-items-center bg-[radial-gradient(ellipse_at_top,var(--color-glow),var(--color-ink-950)_70%)] px-6 text-center text-white">
       <div className="max-w-md">
         <LogoMark className="mx-auto h-11 w-11" />
         <p className="label mt-8">{code}</p>

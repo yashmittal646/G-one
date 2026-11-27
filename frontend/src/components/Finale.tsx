@@ -31,7 +31,7 @@ export function CallToAction() {
         </p>
         <div className="mt-12 flex flex-wrap justify-center gap-3">
           <Magnetic>
-            <Link to="/signup" className="group inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-[16px] font-semibold text-ink-950 shadow-[0_0_60px_rgba(255,255,255,0.25)]">
+            <Link to="/signup" className="group inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-[16px] font-semibold text-ink-950 shadow-[0_0_60px_color-mix(in_srgb,var(--color-white)_25%,transparent)]">
               Create your family space
               <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
             </Link>

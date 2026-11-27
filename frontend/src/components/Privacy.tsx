@@ -4,9 +4,9 @@ import { useRef } from "react";
 import { Eyebrow, Reveal, SpotlightCard, SplitWords } from "./ui/motion";
 
 const RINGS = [
-  { r: 26, label: "Only them", color: "#a78bfa", items: ["💬 Chats", "🌸 Periods", "🌈 Mood notes"], speed: 40 },
-  { r: 38, label: "Guardians until 18", color: "#5eead4", items: ["📄 Reports", "💉 Vaccines", "📈 Growth", "💊 Medicines"], speed: 60 },
-  { r: 49, label: "Shared by choice", color: "#fdba74", items: ["👨‍👩‍👧 Family", "🩺 Doctor"], speed: 90 },
+  { r: 26, label: "Only them", color: "var(--color-violet)", items: ["💬 Chats", "🌸 Periods", "🌈 Mood notes"], speed: 40 },
+  { r: 38, label: "Guardians until 18", color: "var(--color-teal)", items: ["📄 Reports", "💉 Vaccines", "📈 Growth", "💊 Medicines"], speed: 60 },
+  { r: 49, label: "Shared by choice", color: "var(--color-apricot)", items: ["👨‍👩‍👧 Family", "🩺 Doctor"], speed: 90 },
 ];
 
 function Orbit() {
@@ -43,7 +43,7 @@ function Orbit() {
       )}
 
       {/* Centre */}
-      <div className="absolute left-1/2 top-1/2 grid h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-gradient-to-br from-violet/40 to-teal/30 text-4xl shadow-[0_0_80px_rgba(167,139,250,0.5)] ring-1 ring-white/20">
+      <div className="absolute left-1/2 top-1/2 grid h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-gradient-to-br from-violet/40 to-teal/30 text-4xl shadow-[0_0_80px_color-mix(in_srgb,var(--color-violet)_50%,transparent)] ring-1 ring-white/20">
         🦊
       </div>
     </div>
@@ -92,7 +92,7 @@ export function Privacy() {
           <Orbit />
           <div className="space-y-5">
             <Reveal>
-              <SpotlightCard className="p-7" glow="rgba(251,113,133,0.2)">
+              <SpotlightCard className="p-7" glow="color-mix(in srgb, var(--color-rose) 20%, transparent)">
                 <div className="flex gap-4">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-rose/15 text-rose">
                     <LifeBuoy size={20} />
@@ -116,7 +116,7 @@ export function Privacy() {
               </SpotlightCard>
             </Reveal>
             <Reveal delay={0.1}>
-              <SpotlightCard className="p-7" glow="rgba(94,234,212,0.18)">
+              <SpotlightCard className="p-7" glow="color-mix(in srgb, var(--color-teal) 18%, transparent)">
                 <div className="flex gap-4">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-teal/15 text-teal">
                     <Eye size={20} />

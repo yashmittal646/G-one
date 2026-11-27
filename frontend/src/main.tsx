@@ -10,6 +10,12 @@ import { Toaster } from "sonner";
 import { ApiError } from "./api/client";
 import "./index.css";
 import { router } from "./router";
+import { useTheme } from "./lib/appearance";
+
+function ThemedToaster() {
+  const theme = useTheme();
+  return <Toaster theme={theme} position="top-center" toastOptions={{ className: "!rounded-2xl !border-white/10 !bg-ink-900/95 !backdrop-blur-xl" }} />;
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,7 +31,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
-      <Toaster theme="dark" position="top-center" toastOptions={{ className: "!rounded-2xl !border-white/10 !bg-ink-900/95 !backdrop-blur-xl" }} />
+      <ThemedToaster />
     </QueryClientProvider>
   </StrictMode>,
 );

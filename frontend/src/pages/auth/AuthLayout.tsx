@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Wordmark } from "../../components/Logo";
 import { LegalLinks } from "../legal/LegalLinks";
+import { ThemeToggle } from "../../components/ThemeToggle";
 import { ShaderBackground } from "../../components/ShaderBackground";
 
 const QUOTES = [
@@ -31,7 +32,8 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
       </aside>
 
       {/* Form */}
-      <main className="relative flex flex-col bg-[radial-gradient(ellipse_at_top,#17132f,#06060c_70%)] px-5 py-8 sm:px-10">
+      <ThemeToggle className="fixed right-4 top-4 z-50 bg-white/[0.06]" />
+      <main className="relative flex flex-col bg-[radial-gradient(ellipse_at_top,var(--color-glow),var(--color-ink-950)_70%)] px-5 py-8 sm:px-10">
         <Link to="/" className="flex items-center gap-2.5 font-semibold lg:hidden">
           <Wordmark />
         </Link>

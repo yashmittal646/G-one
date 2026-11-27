@@ -7,15 +7,19 @@ import { useServerInfo } from "../../api/queries6";
 import { useSupport } from "../../api/queries7";
 import { Wordmark } from "../../components/Logo";
 import { LegalLinks } from "./LegalLinks";
+import { ThemeToggle } from "../../components/ThemeToggle";
 import { Button, Field, Input, Select } from "../../components/app/ui";
 
 const UPDATED = "25 November 2026";
 
 function Page({ kicker, title, intro, children }: { kicker: string; title: ReactNode; intro: string; children: ReactNode }) {
   return (
-    <div className="min-h-svh bg-[radial-gradient(ellipse_at_top,#17132f,#06060c_60%)] px-5 pb-20 pt-8 text-white">
+    <div className="min-h-svh bg-[radial-gradient(ellipse_at_top,var(--color-glow),var(--color-ink-950)_60%)] px-5 pb-20 pt-8 text-white">
       <div className="mx-auto max-w-3xl">
-        <Link to="/" className="inline-flex items-center gap-2.5 font-semibold"><Wordmark /></Link>
+        <div className="flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2.5 font-semibold"><Wordmark /></Link>
+          <ThemeToggle />
+        </div>
         <p className="label mt-16">{kicker}</p>
         <h1 className="mt-3 text-[clamp(2.2rem,6vw,3.4rem)] font-semibold leading-[1.04] tracking-[-0.04em]">{title}</h1>
         <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-white/60">{intro}</p>

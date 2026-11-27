@@ -335,7 +335,7 @@ function TrendChart({ test }: { test: string }) {
   const ticks = Array.from({ length: Math.round((domain[1] - domain[0]) / step) + 1 }, (_, i) => +(domain[0] + i * step).toFixed(6));
   const latest = data.at(-1)!;
   const prev = data.at(-2);
-  const color = (f: string | null | undefined) => (f === "low" ? "#fb7185" : f === "high" ? "#fdba74" : "#5eead4");
+  const color = (f: string | null | undefined) => (f === "low" ? "var(--color-rose)" : f === "high" ? "var(--color-apricot)" : "var(--color-teal)");
 
   return (
     <div>
@@ -363,28 +363,28 @@ function TrendChart({ test }: { test: string }) {
           <ComposedChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: -12 }}>
             <defs>
               <linearGradient id="lab-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#a78bfa" stopOpacity={0.35} />
-                <stop offset="1" stopColor="#a78bfa" stopOpacity={0} />
+                <stop offset="0" stopColor="var(--color-violet)" stopOpacity={0.35} />
+                <stop offset="1" stopColor="var(--color-violet)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+            <CartesianGrid stroke="color-mix(in srgb, var(--color-white) 6%, transparent)" vertical={false} />
             {(s.ref_low !== null || s.ref_high !== null) && (
-              <ReferenceArea y1={s.ref_low ?? domain[0]} y2={s.ref_high ?? domain[1]} fill="#5eead4" fillOpacity={0.08} stroke="#5eead4" strokeOpacity={0.25} strokeDasharray="4 4" />
+              <ReferenceArea y1={s.ref_low ?? domain[0]} y2={s.ref_high ?? domain[1]} fill="var(--color-teal)" fillOpacity={0.08} stroke="var(--color-teal)" strokeOpacity={0.25} strokeDasharray="4 4" />
             )}
             <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} tickFormatter={(t) => new Date(t).toLocaleDateString("en-IN", { month: "short", year: "2-digit" })}
-              stroke="rgba(255,255,255,0.35)" fontSize={12} tickLine={false} axisLine={false} padding={{ left: 20, right: 20 }} />
-            <YAxis domain={domain} ticks={ticks} stroke="rgba(255,255,255,0.35)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => String(+Number(v).toFixed(2))} />
+              stroke="color-mix(in srgb, var(--color-white) 35%, transparent)" fontSize={12} tickLine={false} axisLine={false} padding={{ left: 20, right: 20 }} />
+            <YAxis domain={domain} ticks={ticks} stroke="color-mix(in srgb, var(--color-white) 35%, transparent)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => String(+Number(v).toFixed(2))} />
             <Tooltip
-              cursor={{ stroke: "rgba(255,255,255,0.2)" }}
-              contentStyle={{ background: "rgba(18,18,31,0.95)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 14, color: "white" }}
+              cursor={{ stroke: "color-mix(in srgb, var(--color-white) 20%, transparent)" }}
+              contentStyle={{ background: "color-mix(in srgb, var(--color-ink-800) 96%, transparent)", border: "1px solid color-mix(in srgb, var(--color-white) 10%, transparent)", borderRadius: 14, color: "var(--color-white)" }}
               labelFormatter={(t) => shortDate(new Date(Number(t)).toISOString().slice(0, 10))}
               formatter={(v) => [`${v} ${s.unit ?? ""}`, test]}
             />
             <Area type="monotone" dataKey="value" stroke="none" fill="url(#lab-fill)" isAnimationActive={false} />
-            <Line type="monotone" dataKey="value" stroke="#a78bfa" strokeWidth={2.5} isAnimationActive={false}
+            <Line type="monotone" dataKey="value" stroke="var(--color-violet)" strokeWidth={2.5} isAnimationActive={false}
               dot={(props) => {
                 const { cx: x, cy: y, payload, index } = props as { cx: number; cy: number; payload: (typeof data)[number]; index: number };
-                return <circle key={index} cx={x} cy={y} r={5.5} fill="#0b0b16" stroke={color(payload.flag)} strokeWidth={2.5} />;
+                return <circle key={index} cx={x} cy={y} r={5.5} fill="var(--color-ink-900)" stroke={color(payload.flag)} strokeWidth={2.5} />;
               }}
               activeDot={{ r: 7 }}
             />

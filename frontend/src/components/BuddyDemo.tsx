@@ -8,8 +8,8 @@ const PERSONAS = [
     label: "Age 5",
     who: "Buddy",
     avatar: "🦊",
-    color: "#fdba74",
-    bubble: "from-[#fdba74]/30 to-[#fb7185]/20",
+    color: "var(--color-apricot)",
+    bubble: "from-apricot/30 to-rose/20",
     question: "why am i so hot and sleepy?",
     answer:
       "You have a fever! 🦠 Your body is fighting tiny germs, and getting warm is its superhero power. Drink water, have a cosy rest, and tell Mummy or Papa. 💪",
@@ -19,8 +19,8 @@ const PERSONAS = [
     label: "Age 11",
     who: "Buddy",
     avatar: "🦊",
-    color: "#fde047",
-    bubble: "from-[#fde047]/25 to-[#fdba74]/15",
+    color: "var(--color-sun)",
+    bubble: "from-sun/25 to-apricot/15",
     question: "why do i get a fever when im sick?",
     answer:
       "A fever is your immune system turning up the heat to slow germs down. Rest, sip water often, and tell a grown-up, especially if it lasts more than 3 days or you feel really unwell.",
@@ -30,8 +30,8 @@ const PERSONAS = [
     label: "Age 15",
     who: "Guide",
     avatar: "🌙",
-    color: "#a78bfa",
-    bubble: "from-[#a78bfa]/25 to-[#5eead4]/10",
+    color: "var(--color-violet)",
+    bubble: "from-violet/25 to-teal/10",
     question: "had a fever for 2 days, should i be worried?",
     answer:
       "Most fevers are viral and settle in 2-3 days. Rest and fluids help, and paracetamol can bring it down if an adult agrees. See a doctor if it goes past 3 days, reaches 104°F, or you get a rash, a stiff neck or trouble breathing.",
@@ -41,8 +41,8 @@ const PERSONAS = [
     label: "Parent",
     who: "Care assistant",
     avatar: "🩺",
-    color: "#5eead4",
-    bubble: "from-[#5eead4]/20 to-[#a78bfa]/15",
+    color: "var(--color-teal)",
+    bubble: "from-teal/20 to-violet/15",
     question: "Anaya has had 101°F for 2 days. Can I give her the leftover Augmentin?",
     answer:
       "⚠️ Please don't. Her record shows a penicillin allergy, and Augmentin is a penicillin. Leftover antibiotics don't help viral fevers anyway. Keep her hydrated, and see the paediatrician if the fever passes 3 days or she becomes drowsy.",
@@ -52,8 +52,8 @@ const PERSONAS = [
     label: "Adult",
     who: "Health assistant",
     avatar: "🌿",
-    color: "#5eead4",
-    bubble: "from-[#5eead4]/15 to-white/5",
+    color: "var(--color-teal)",
+    bubble: "from-teal/15 to-white/5",
     question: "Fever with body ache, can I take Combiflam?",
     answer:
       "In dengue season, avoid ibuprofen (Combiflam contains it) because it raises bleeding risk. Use paracetamol only, max 1 g per dose, and get a dengue test if the fever lasts past 2 days with body ache.",
@@ -114,7 +114,7 @@ export function BuddyDemo() {
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 15 }}
                 className="grid h-12 w-12 place-items-center rounded-2xl text-2xl"
-                style={{ background: `${p.color}26` }}
+                style={{ background: `color-mix(in srgb, ${p.color} 15%, transparent)` }}
               >
                 {p.avatar}
               </motion.span>

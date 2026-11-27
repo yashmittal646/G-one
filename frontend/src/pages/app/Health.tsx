@@ -25,8 +25,8 @@ import { firstName, isoToday, shortDate } from "../../lib/format";
 import { canEdit, usePerson } from "./Person";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
-const tooltipStyle = { background: "rgba(18,18,31,0.95)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 14, color: "white" };
-const axis = { stroke: "rgba(255,255,255,0.35)", fontSize: 12, tickLine: false, axisLine: false } as const;
+const tooltipStyle = { background: "color-mix(in srgb, var(--color-ink-800) 96%, transparent)", border: "1px solid color-mix(in srgb, var(--color-white) 10%, transparent)", borderRadius: 14, color: "var(--color-white)" };
+const axis = { stroke: "color-mix(in srgb, var(--color-white) 35%, transparent)", fontSize: 12, tickLine: false, axisLine: false } as const;
 
 // ---------------------------------------------------------------- vitals
 
@@ -172,26 +172,26 @@ function VitalsSection() {
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -14 }}>
-                  <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                  <CartesianGrid stroke="color-mix(in srgb, var(--color-white) 6%, transparent)" vertical={false} />
                   <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} padding={{ left: 16, right: 16 }} {...axis}
                     tickFormatter={(t) => new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} />
                   <YAxis domain={["auto", "auto"]} {...axis} />
                   <Tooltip contentStyle={tooltipStyle} labelFormatter={(t) => new Date(Number(t)).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} />
                   {selected === "blood_pressure" ? (
                     <>
-                      <ReferenceLine y={120} stroke="#5eead4" strokeDasharray="4 4" strokeOpacity={0.5} />
-                      <ReferenceLine y={80} stroke="#5eead4" strokeDasharray="4 4" strokeOpacity={0.5} />
-                      <Line dataKey="value" name="Systolic" stroke="#fb7185" strokeWidth={2.5} dot={{ r: 4 }} isAnimationActive={false} />
-                      <Line dataKey="value2" name="Diastolic" stroke="#a78bfa" strokeWidth={2.5} dot={{ r: 4 }} isAnimationActive={false} />
+                      <ReferenceLine y={120} stroke="var(--color-teal)" strokeDasharray="4 4" strokeOpacity={0.5} />
+                      <ReferenceLine y={80} stroke="var(--color-teal)" strokeDasharray="4 4" strokeOpacity={0.5} />
+                      <Line dataKey="value" name="Systolic" stroke="var(--color-rose)" strokeWidth={2.5} dot={{ r: 4 }} isAnimationActive={false} />
+                      <Line dataKey="value2" name="Diastolic" stroke="var(--color-violet)" strokeWidth={2.5} dot={{ r: 4 }} isAnimationActive={false} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                     </>
                   ) : (
                     <>
-                      {meta.normal && <ReferenceLine y={selected === "temperature" ? cToF(meta.normal[1]) : meta.normal[1]} stroke="#5eead4" strokeDasharray="4 4" strokeOpacity={0.5} />}
-                      <Line dataKey="value" name={meta.label} stroke="#a78bfa" strokeWidth={2.5} isAnimationActive={false}
+                      {meta.normal && <ReferenceLine y={selected === "temperature" ? cToF(meta.normal[1]) : meta.normal[1]} stroke="var(--color-teal)" strokeDasharray="4 4" strokeOpacity={0.5} />}
+                      <Line dataKey="value" name={meta.label} stroke="var(--color-violet)" strokeWidth={2.5} isAnimationActive={false}
                         dot={(props) => {
                           const { cx: x, cy: y, payload, index } = props as { cx: number; cy: number; payload: (typeof data)[number]; index: number };
-                          return <circle key={index} cx={x} cy={y} r={5} fill="#0b0b16" stroke={payload.flag ? "#fb7185" : "#5eead4"} strokeWidth={2.5} />;
+                          return <circle key={index} cx={x} cy={y} r={5} fill="var(--color-ink-900)" stroke={payload.flag ? "var(--color-rose)" : "var(--color-teal)"} strokeWidth={2.5} />;
                         }} />
                     </>
                   )}
@@ -266,14 +266,14 @@ function GrowthSection() {
             <div className="mt-4 h-48">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: -14 }}>
-                  <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+                  <CartesianGrid stroke="color-mix(in srgb, var(--color-white) 6%, transparent)" vertical={false} />
                   <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]} {...axis} tickFormatter={(t) => new Date(t).toLocaleDateString("en-IN", { month: "short", year: "2-digit" })} />
                   <YAxis yAxisId="h" {...axis} domain={["auto", "auto"]} />
                   <YAxis yAxisId="w" orientation="right" {...axis} domain={["auto", "auto"]} />
                   <Tooltip contentStyle={tooltipStyle} labelFormatter={(t) => shortDate(new Date(Number(t)).toISOString().slice(0, 10))} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Line yAxisId="h" dataKey="height" name="Height (cm)" stroke="#5eead4" strokeWidth={2.5} dot={{ r: 3.5 }} connectNulls isAnimationActive={false} />
-                  <Line yAxisId="w" dataKey="weight" name="Weight (kg)" stroke="#fdba74" strokeWidth={2.5} dot={{ r: 3.5 }} connectNulls isAnimationActive={false} />
+                  <Line yAxisId="h" dataKey="height" name="Height (cm)" stroke="var(--color-teal)" strokeWidth={2.5} dot={{ r: 3.5 }} connectNulls isAnimationActive={false} />
+                  <Line yAxisId="w" dataKey="weight" name="Weight (kg)" stroke="var(--color-apricot)" strokeWidth={2.5} dot={{ r: 3.5 }} connectNulls isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

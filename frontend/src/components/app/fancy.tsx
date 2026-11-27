@@ -78,11 +78,11 @@ export function ProgressRing({ value, size = 64, children }: { value: number; ac
       <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#5eead4" />
-            <stop offset="1" stopColor="#a78bfa" />
+            <stop offset="0" stopColor="var(--color-teal)" />
+            <stop offset="1" stopColor="var(--color-violet)" />
           </linearGradient>
         </defs>
-        <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="2" />
+        <circle cx="18" cy="18" r="16" fill="none" stroke="color-mix(in srgb, var(--color-white) 7%, transparent)" strokeWidth="2" />
         <motion.circle cx="18" cy="18" r="16" fill="none" stroke={`url(#${id})`} strokeWidth="2" strokeLinecap="round"
           initial={{ pathLength: 0 }} animate={{ pathLength: Math.max(0.001, value) }} transition={{ duration: 1.4, ease: EASE }} />
       </svg>

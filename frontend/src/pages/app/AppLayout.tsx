@@ -9,6 +9,7 @@ import { returnTo, useAuthActions, useSession } from "../../lib/auth";
 import { firstName } from "../../lib/format";
 import { ShaderBackground } from "../../components/ShaderBackground";
 import { AddMemberModal } from "./AddMember";
+import { ThemeToggle } from "../../components/ThemeToggle";
 
 /** Lets any page open the "add a child" dialog. */
 const AddMemberContext = createContext<() => void>(() => {});
@@ -19,7 +20,7 @@ function AppBackground() {
   return (
     <>
       <ShaderBackground />
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(6,6,12,0.15),rgba(6,6,12,0.72)_60%)]" />
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ background: "radial-gradient(ellipse at top, color-mix(in srgb, var(--color-ink-950) 15%, transparent), color-mix(in srgb, var(--color-ink-950) 72%, transparent) 60%)" }} />
     </>
   );
 }
@@ -104,6 +105,7 @@ export function AppLayout() {
               <div className="truncate text-[13.5px] font-medium">{me.data?.full_name ?? "…"}</div>
               <div className="truncate text-[12px] text-white/40">{me.data?.email}</div>
             </div>
+            <ThemeToggle className="h-8 w-8" />
             <button onClick={logout} aria-label="Log out" title="Log out" className="grid h-8 w-8 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white">
               <LogOut size={16} />
             </button>
@@ -116,7 +118,10 @@ export function AppLayout() {
             <NavLink to="/app" className="flex items-center gap-2 font-semibold">
               <Wordmark mark="h-6 w-6" />
             </NavLink>
-            <button onClick={logout} className="text-[13px] text-white/55">Log out</button>
+            <div className="flex items-center gap-2">
+              <ThemeToggle className="h-8 w-8" />
+              <button onClick={logout} className="text-[13px] text-white/55">Log out</button>
+            </div>
           </header>
 
           <motion.main
