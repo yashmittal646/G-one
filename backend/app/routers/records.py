@@ -9,7 +9,7 @@ from fastapi.responses import Response
 from sqlalchemy import select
 
 from app.ai.extraction import extract_labs, extract_prescription
-from app.ai.providers import AIUnavailable, UnreadableFile
+from app.ai.providers import AIUnavailable, UnreadableFile, offline_message
 from app.config import get_settings
 from app.deps import DB, CurrentActor
 from app.models import Document, DocumentKind, LabResult, MedicalRecord, Prescription, RecordKind
@@ -186,10 +186,10 @@ async def extract_document(profile_id: str, document_id: str, db: DB, actor: Cur
         doc.extraction_status = "failed"
         db.commit()
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "This PDF is damaged, protected, or only a scanned picture, so its text can't be read. Try a photo of it.")
-    except AIUnavailable:
+    except AIUnavailable as e:
         doc.extraction_status = "failed"
         db.commit()
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The AI that reads reports is offline right now. Your file is saved; try reading it again later.")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, offline_message(e, "Your file is saved; try reading it again later."))
 
     taken_on = _parse_date(extracted.get("report_date")) or doc.document_date or date.today()
     labs = [

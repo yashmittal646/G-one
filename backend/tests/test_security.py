@@ -233,3 +233,43 @@ def test_emails_verify_the_server_and_ignore_hostile_names(monkeypatch):
     mail.send("a@example.com", "Hi", "body")
     assert seen["ctx"].verify_mode == ssl.CERT_REQUIRED and seen["ctx"].check_hostname and seen["msg"]["Message-ID"]
     assert mail.greeting("Asha Rao") == "Hi Asha Rao," and mail.greeting("Win http://evil.example") == "Hi,"
+
+
+def test_cloudflare_provider_talks_openai_style_and_explains_the_daily_limit(monkeypatch):
+    import asyncio
+    import json
+
+    import httpx
+
+    from app.ai import providers
+
+    seen = []
+
+    def handler(request):
+        body = json.loads(request.content)
+        seen.append(body)
+        if body.get("messages", [{}])[-1].get("content") == "limit":
+            return httpx.Response(429, json={"errors": [{"message": "daily free allocation of 10,000 neurons used"}]})
+        if body.get("stream"):
+            return httpx.Response(200, text='data: {"choices":[{"delta":{"content":"Hel"}}]}\n\ndata: {"choices":[{"delta":{"content":"lo"}}]}\n\ndata: [DONE]\n\n')
+        return httpx.Response(200, json={"choices": [{"message": {"content": '```json\n{"category": "none"}\n```'}}]})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(providers.httpx, "AsyncClient", lambda **k: real(transport=httpx.MockTransport(handler)))
+    for k, v in {"cloudflare_account_id": "acct", "cloudflare_api_token": "tok"}.items():
+        monkeypatch.setattr(providers.settings, k, v)
+    cf = providers.CloudflareProvider()
+
+    async def go():
+        text = "".join([t async for t in cf.stream("sys", [{"role": "user", "content": "hi"}], "be kind")])
+        data = await cf.json("sys", "classify", {"type": "object"}, [providers.Attachment("image/png", b"x")])
+        try:
+            [t async for t in cf.stream("sys", [{"role": "user", "content": "limit"}])]
+        except providers.AIUnavailable as e:
+            return text, data, providers.offline_message(e)
+
+    text, data, message = asyncio.run(go())
+    assert text == "Hello" and data == {"category": "none"} and "resets at 5:30 am" in message
+    assert seen[0]["messages"][-1] == {"role": "system", "content": "be kind"} and seen[0]["chat_template_kwargs"] == {"enable_thinking": False}
+    assert seen[1]["messages"][1]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,")
+    assert "neurons" not in message and "tok" not in message

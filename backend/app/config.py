@@ -52,12 +52,18 @@ class Settings(BaseSettings):
     self_login_age: int = 14
     adult_age: int = 18
 
-    # AI: "ollama" (free, local) or "anthropic" (paid, needs ANTHROPIC_API_KEY)
+    # AI: "ollama" (free, on this computer), "cloudflare" (free daily allowance, hosted) or "anthropic" (paid)
     ai_provider: str = "ollama"
     ollama_url: str = "http://localhost:11434"
     ollama_chat_model: str = "gemma3:4b"
     ollama_vision_model: str = "gemma3:4b"
     anthropic_model: str = "claude-opus-5-5"
+    # "cloudflare": Workers AI's free daily allowance. Doesn't train on what it's sent.
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: str = ""
+    cloudflare_chat_model: str = "@cf/google/gemma-4-26b-a4b-it"  # passed every check; ~260 calls a day free
+    cloudflare_json_model: str = "@cf/google/gemma-4-26b-a4b-it"  # safety checks, visit summaries, reading report text
+    cloudflare_vision_model: str = "@cf/google/gemma-4-26b-a4b-it"  # photos of reports
 
     run_scheduler: bool = True
     signups_per_hour: int = 10  # per network address

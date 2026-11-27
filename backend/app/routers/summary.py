@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.prompts import as_data, health_summary
-from app.ai.providers import AIUnavailable, get_provider
+from app.ai.providers import AIUnavailable, get_provider, offline_message
 from app.ai.untrusted import entry
 from app.deps import DB, CurrentActor
 from app.models import (
@@ -243,8 +243,8 @@ async def visit_summary(profile_id: str, body: VisitSummaryIn, db: DB, actor: Cu
              f"{age_on(profile.dob)} years, {profile.sex}\n\nRecord:\n{as_data(facts)}"
     try:
         result = await get_provider().json(_VISIT_SYSTEM, prompt, _VISIT_SCHEMA)
-    except AIUnavailable:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The assistant is offline right now. Please try again later.")
+    except AIUnavailable as e:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, offline_message(e))
     try:
         return VisitSummaryOut(**result, facts=facts)
     except (TypeError, ValueError):

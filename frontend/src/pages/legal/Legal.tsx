@@ -47,7 +47,7 @@ function Contact({ what }: { what: string }) {
 
 export function PrivacyPage() {
   const info = useServerInfo();
-  const local = info.data?.ai_provider === "ollama";
+  const provider = info.data?.ai_provider;
   const who = info.data?.operator_name || "the person who runs this site";
   return (
     <Page kicker={`Updated ${UPDATED}`} title={<>Privacy <span className="font-serif font-normal italic">policy</span></>}
@@ -71,7 +71,7 @@ export function PrivacyPage() {
       <Section title="Who else handles the data">
         <ul>
           <li><b>Database:</b> records and uploaded files are stored with a cloud database provider.</li>
-          <li><b>AI:</b> {local ? "questions and reports are read by an AI running on the operator's own computer, not an outside AI company." : "questions, the parts of the record needed to answer them, and reports you ask it to read are sent to an outside AI company."}</li>
+          <li><b>AI:</b> {provider === "ollama" ? "questions and reports are read by an AI running on the operator's own computer, not an outside AI company." : provider === "cloudflare" ? "questions, the parts of the record needed to answer them, and reports you ask it to read are sent to Cloudflare, which runs the AI model. Cloudflare says it doesn't keep this after answering, or use it to train AI." : "questions, the parts of the record needed to answer them, and reports you ask it to read are sent to an outside AI company."}</li>
           <li><b>Email and notifications:</b> passed on by a mail provider and your browser's push service. Reminders never contain health details.</li>
           <li><b>Voice (off unless a guardian turns it on):</b> speech goes to your browser's speech service, for example Google in Chrome.</li>
           <li><b>Emergency card:</b> if you create a link or QR code, anyone who has it can see that card, until you turn it off.</li>

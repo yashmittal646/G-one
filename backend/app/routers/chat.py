@@ -25,7 +25,7 @@ from app.ai.prompts import (
     is_online,
     health_summary,
 )
-from app.ai.providers import AIUnavailable, get_provider
+from app.ai.providers import AIUnavailable, get_provider, offline_message
 from app.ai.safety import screen_child_message
 from app.config import get_settings
 from app.database import SessionLocal
@@ -185,7 +185,7 @@ async def send_message(conversation_id: str, body: ChatIn, db: DB, actor: Curren
                     yield _sse({"type": "text", "text": text})
             except AIUnavailable as e:
                 log.error("AI unavailable: %s", e)
-                yield _sse({"type": "error", "message": "The assistant is offline right now. Please try again later."})
+                yield _sse({"type": "error", "message": offline_message(e)})
             finished = True
             save(parts, stopped=False)
             safety = {"category": flagged, "online": is_online(body.message), "helplines": HELPLINES} if flagged else None

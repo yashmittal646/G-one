@@ -132,15 +132,17 @@ function PasswordSection({ teen }: { teen: boolean }) {
 
 function AiSection() {
   const info = useServerInfo();
-  const local = info.data?.ai_provider === "ollama";
+  const provider = info.data?.ai_provider;
   return (
     <AccentCard index={4} className="p-6 sm:p-7">
       <SectionTitle icon={<Bot size={16} />} title="AI assistant" />
       {info.isLoading ? <Skeleton className="h-16" /> : (
         <p className="text-[14px] leading-relaxed text-white/60">
-          {local
+          {provider === "ollama"
             ? "Runs on your own computer (Ollama). Questions, reports and chats aren't sent to an AI company, and it's free. Saved chats and records are kept in your database."
-            : "Uses Claude by Anthropic. Questions are sent to Anthropic to answer them; children's chats are still private from guardians."}
+            : provider === "cloudflare"
+              ? "Uses an open model (Google's Gemma) run by Cloudflare. Questions and the parts of the record needed to answer them are sent there; Cloudflare says it doesn't keep them or train on them. Children's chats are still private from guardians."
+              : "Uses Claude by Anthropic. Questions are sent to Anthropic to answer them; children's chats are still private from guardians."}
           <span className="mt-2 block text-[12.5px] text-white/40">The assistant can make mistakes and isn't a doctor. In an emergency call 112.</span>
         </p>
       )}

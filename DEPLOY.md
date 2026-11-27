@@ -27,6 +27,8 @@ host that runs a Dockerfile (Render, Koyeb, Fly.io, ...).
 The hosted server can't see Ollama on your laptop. Either
 - set `OLLAMA_URL` to a machine running Ollama that the server can reach. Put a login or a private network in front of
   it: Ollama itself has no password, and an open address lets anyone use it; or
+- set `AI_PROVIDER=cloudflare`, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (free: roughly 260 AI calls a day in
+  total, then "try again after 5:30 am"; Cloudflare says it doesn't keep or train on what it's sent); or
 - set `AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` (paid).
 
 Without either, everything else works and the assistant says it's offline.
