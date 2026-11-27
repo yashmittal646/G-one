@@ -34,7 +34,8 @@ async def lifespan(_: FastAPI):
 
     scheduler = None
     if settings.run_scheduler:
-        scheduler = BackgroundScheduler()
+        # Give the time zone directly: hosts set TZ in forms the scheduler can't read (e.g. "IST-5:30").
+        scheduler = BackgroundScheduler(timezone=IST)
         scheduler.add_job(run_daily, "cron", hour=7, minute=0, timezone=IST, id="daily")
         scheduler.add_job(run_daily, id="startup")  # catch up once on boot
         scheduler.start()
