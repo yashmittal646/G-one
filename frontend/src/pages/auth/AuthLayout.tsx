@@ -32,7 +32,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
       </aside>
 
       {/* Form */}
-      <ThemeToggle className="fixed right-4 top-4 z-50 bg-white/[0.06]" />
+      <div className="fixed right-4 top-4 z-50"><ThemeToggle className="bg-white/[0.06] backdrop-blur" /></div>
       <main className="relative flex flex-col bg-[radial-gradient(ellipse_at_top,var(--color-glow),var(--color-ink-950)_70%)] px-5 py-8 sm:px-10">
         <Link to="/" className="flex items-center gap-2.5 font-semibold lg:hidden">
           <Wordmark />
